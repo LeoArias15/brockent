@@ -81,7 +81,7 @@ export async function tick(prevState: BotState | null, prev: Snapshot | null, sr
   // 2. Acciones: solo se descargan si su bolsa está abierta o acaba de cerrar
   const need = stocks.filter((s) => {
     const p = prevItem.get(s.symbol)
-    return !p || isOpen(s.market, now) || isOpen(s.market, p.checkedAt) || isOpen(s.market, p.checkedAt - 25 * 60_000) || now - p.checkedAt > 4 * DAY
+    return !p || !p.signals.some((g) => g.strategy === 'impulso_mensual') || isOpen(s.market, now) || isOpen(s.market, p.checkedAt) || isOpen(s.market, p.checkedAt - 25 * 60_000) || now - p.checkedAt > 4 * DAY
   })
   const charts = await src.pool(need, 4, (s) => src.chart(s.symbol, '2y', s.market))
   const failed: string[] = []
@@ -209,7 +209,7 @@ export async function tick(prevState: BotState | null, prev: Snapshot | null, sr
       const block = (why: string) => { if (main) it.blocked = why }
       const already = p.positions.some((x) => x.symbol === it.symbol)
       if (already) continue
-      if (!q.tradable) { block(it.open ? 'El precio no es reciente; espera uno nuevo.' : 'Espera a que abra su bolsa.'); continue }
+      if (!q.tradable) { block(it.open ? 'Espera un precio nuevo.' : 'Espera a que abra su bolsa.'); continue }
       if (state.paused) { block('Las compras están en pausa.'); continue }
       if ((p.cooldowns[`${it.symbol}:${s.strategy}`] ?? 0) > now) { block('La vendió hace poco; espera antes de volver a comprar.'); continue }
       const bad = alertFor(it.symbol)

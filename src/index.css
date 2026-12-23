@@ -1,0 +1,261 @@
+@import "tailwindcss";
+@import "./estilos.css";
+@import "@fontsource-variable/schibsted-grotesk";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+    --font-sans: var(--letra);
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-border: var(--border);
+    --color-ring: var(--primary);
+    --color-popover: var(--card);
+    --color-popover-foreground: var(--foreground);
+    --color-up: var(--up);
+    --color-down: var(--down);
+    --color-stocks: var(--stocks);
+    --color-crypto: var(--crypto);
+    --color-meme: var(--meme);
+    --color-cash: var(--cash);
+    /* BoardUI: Chip */
+    --color-status-lime-background: color-mix(in oklab, var(--up) 14%, var(--card));
+    --color-status-lime-text: var(--up);
+    --color-status-rose-background: color-mix(in oklab, var(--down) 13%, var(--card));
+    --color-status-rose-text: var(--down);
+    --color-status-blue-background: color-mix(in oklab, var(--primary) 13%, var(--card));
+    --color-status-blue-text: var(--primary);
+    --color-background-secondary-default: var(--muted);
+    --color-background-tertiary-default: var(--muted);
+    --color-text-secondary: var(--muted-foreground);
+    --color-text-primary: var(--foreground);
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+    --color-border-strong: var(--border-strong);
+    --color-neon: var(--neon);
+    --color-success: var(--success);
+    --color-warning: var(--warning);
+    --animate-marquee: marquee 30s linear infinite;
+    --animate-marquee-vertical: marquee-vertical 30s linear infinite;
+    --animate-shimmer: shimmer 2.5s linear infinite;
+    --color-glass-thin-bg: var(--glass-thin-bg);
+    --color-glass-strong-bg: var(--glass-strong-bg);
+    --color-glass-border: var(--glass-border);
+    --color-glass-bg: var(--glass-bg);
+  @keyframes marquee {
+  from {
+    transform: translateX(0);
+        }
+  to {
+    transform: translateX(calc(-100% - var(--gap, 1rem)));
+        }
+    }
+  @keyframes marquee-vertical {
+  from {
+    transform: translateY(0);
+        }
+  to {
+    transform: translateY(calc(-100% - var(--gap, 1rem)));
+        }
+    }
+  @keyframes shimmer {
+  from {
+    background-position: 200% 0;
+        }
+  to {
+    background-position: -200% 0;
+        }
+    }
+}
+
+/* Nombres que usa cada librería, enlazados a los colores de estilos.css. */
+:root {
+    color-scheme: light;
+    --glass-bg: color-mix(in srgb, var(--card) 70%, transparent);
+    --glass-strong-bg: color-mix(in srgb, var(--background) 85%, transparent);
+    --glass-thin-bg: color-mix(in srgb, var(--card) 50%, transparent);
+    --neon: var(--up);
+    --success: var(--up);
+    --danger: var(--down);
+    --glass-border: var(--border);
+    /* Arc: Timeline */
+    --surface: var(--card);
+    --timeline-surface: var(--card);
+    --surface-muted: var(--muted);
+    --text-muted: var(--muted-foreground);
+    --text-secondary: var(--muted-foreground);
+    --link-accent: var(--primary);
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --radius-control: 10px;
+    --radius-pill: 999px;
+    --duration-instant: 100ms;
+    --duration-fast: 160ms;
+    --duration-standard: 240ms;
+    --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+    --leading-body: 1.45;
+    /* affectUI: Segmented control */
+    --aui-font: inherit;
+    --aui-subtle: var(--muted);
+    --aui-surface: var(--card);
+    --aui-border: var(--border);
+    --aui-ink: var(--foreground);
+    --aui-muted: var(--muted-foreground);
+    --aui-blue: var(--primary);
+    --aui-focus: var(--primary);
+    /* transitions.dev: Accordion */
+    --acc-expand: 250ms;
+    --acc-collapse: 250ms;
+    --acc-chevron: 250ms;
+    --acc-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dark { color-scheme: dark; }
+
+@layer base {
+  * { border-color: var(--border); }
+  html { scrollbar-gutter: stable; -webkit-text-size-adjust: 100%; }
+  body { background: var(--background); color: var(--foreground); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  h1, h2, h3 { text-wrap: balance; }
+}
+
+/* Las cifras tabulares de Schibsted Grotesk separan la coma y el punto como máquina de escribir. */
+*, *::before, *::after { font-variant-numeric: normal !important; }
+
+/* En el iPhone, como app, el contenido no debe quedar bajo la barra de estado ni la de inicio. */
+.safe-drawer.safe-drawer { padding-top: calc(1.5rem + env(safe-area-inset-top)); padding-bottom: calc(1.5rem + env(safe-area-inset-bottom)); }
+
+@utility panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+}
+
+/* Bencho: Budget donut sobre nuestra tarjeta */
+.bdg.bdg {
+    --on: var(--foreground);
+    --sl: var(--card);
+    --mute: var(--muted-foreground);
+    font-family: inherit;
+    padding: 0;
+    margin-inline: auto;
+    max-width: 380px;
+    background: none;
+}
+
+/* transitions.dev: Accordion expand */
+.t-acc-panel { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows var(--acc-collapse) var(--acc-ease), visibility 0s var(--acc-collapse); }
+.t-acc[data-open="true"] > .t-acc-panel { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows var(--acc-expand) var(--acc-ease); }
+.t-acc-panel-inner { overflow: hidden; opacity: 0; filter: blur(2px); transition: opacity var(--acc-collapse) var(--acc-ease), filter var(--acc-collapse) var(--acc-ease); }
+.t-acc[data-open="true"] > .t-acc-panel > .t-acc-panel-inner { opacity: 1; filter: blur(0); }
+.t-acc-chevron { display: inline-flex; transition: transform var(--acc-chevron) var(--acc-ease); }
+.t-acc[data-open="true"] .t-acc-chevron { transform: scaleY(-1); }
+@media (prefers-reduced-motion: reduce) {
+  .t-acc-panel, .t-acc-panel-inner, .t-acc-chevron { transition: none !important; }
+}
+
+@utility scrollbar-hide {
+  &::-webkit-scrollbar {
+    display: none;
+    }
+    scrollbar-width: none;
+}
+
+@utility mask-radial-fade {
+    mask-image: radial-gradient(ellipse at center, black 40%, transparent 75%);
+}
+
+@utility mask-b-fade {
+    mask-image: linear-gradient(to bottom, black 60%, transparent);
+}
+
+@utility glass {
+    background: var(--glass-bg);
+    backdrop-filter: blur(20px) saturate(160%);
+    border: 1px solid var(--glass-border);
+    box-shadow: 0 1px 0 0 rgb(255 255 255 / 0.06) inset, 0 24px 60px -24px rgb(0 0 0 / 0.45);
+}
+
+@utility glass-strong {
+    background: var(--glass-strong-bg);
+    backdrop-filter: blur(16px);
+}
+
+@utility glass-thin {
+    background: var(--glass-thin-bg);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--glass-border);
+}
+
+@utility press {
+    transition: transform 120ms var(--ease-out);
+  &:active {
+    transform: scale(0.97);
+    }
+}
+  [data-slot='copy-check'] [data-copy-sheet='back'] {
+    transition: translate 160ms var(--ease-out);
+}
+  :where(button, a, [role='button']):not(:disabled, [aria-disabled='true']):hover [data-slot='copy-check']:not([data-copied]) [data-copy-sheet='back'] {
+    translate: 2px 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot='copy-check'] [data-copy-sheet='back'] {
+    transition: none;
+    }
+  .sound-slash, .sound-wave, .sound-speaker {
+    transition: none;
+    }
+}
+  .sound-slash {
+    stroke-dasharray: 1 2;
+    stroke-dashoffset: 1.02;
+    --slash-ms: 200ms;
+    transition: stroke-dashoffset var(--slash-ms) var(--ease-out);
+}
+  [data-muted='true'] .sound-slash {
+    stroke-dashoffset: 0;
+    --slash-ms: 260ms;
+}
+  .sound-wave {
+    transform-box: view-box;
+    transform-origin: 11px 12px;
+    transition: opacity 130ms var(--ease-out) var(--wave-delay), transform 130ms var(--ease-out) var(--wave-delay), filter 130ms var(--ease-out) var(--wave-delay);
+}
+  [data-muted='true'] .sound-wave {
+    opacity: 0;
+    transform: scale(0.25);
+    filter: blur(1px);
+}
+  .sound-wave-inner {
+    --wave-delay: 45ms;
+}
+  .sound-wave-outer {
+    --wave-delay: 20ms;
+}
+  [data-muted='true'] .sound-wave-inner {
+    --wave-delay: 50ms;
+}
+  [data-muted='true'] .sound-wave-outer {
+    --wave-delay: 75ms;
+}
+  .sound-speaker {
+    --speaker-ms: 220ms;
+    --speaker-delay: 0ms;
+    transition: transform var(--speaker-ms) var(--ease-out) var(--speaker-delay);
+}
+  [data-muted='true'] .sound-speaker {
+    transform: translateX(5.5px);
+    --speaker-ms: 260ms;
+    --speaker-delay: 80ms;
+}

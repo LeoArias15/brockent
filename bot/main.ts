@@ -58,11 +58,16 @@ if (process.argv[2] === 'once') {
 } else {
   const everyMs = Math.max(1, Number(process.env.BROCKENT_MINUTES ?? 2)) * 60_000
   const port = Number(process.env.PORT ?? 4780)
-  const types: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' }
+  const types: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2' }
   // Solo escucha en esta computadora.
   createServer((req, res) => {
     const path = normalize(decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '')
-    const file = path.startsWith('/data/') && /^\/data\/[\w-]+\.json$/.test(path) ? join(dataDir, path.slice(6)) : join(root, 'dist', path === '/' ? 'index.html' : path)
+    if (path === '/api') {
+      if (!state || !snapshot) { res.writeHead(503).end('{}'); return }
+      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify({ state, snapshot }))
+      return
+    }
+    const file = join(root, 'dist', path === '/' ? 'index.html' : path)
     try {
       const body = readFileSync(file)
       res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream', 'cache-control': path.startsWith('/assets/') ? 'max-age=31536000' : 'no-store' }).end(body)

@@ -54,9 +54,13 @@ export async function pairs(chain: string, ids: string[]): Promise<DexPair[]> {
   return out
 }
 
+/**
+ * Pares que coinciden con el nombre, primero donde de verdad se compra y se vende.
+ * La liquidez sola no sirve: hay copias falsas que declaran millones y no tienen ni una venta.
+ */
 export async function search(q: string): Promise<DexPair[]> {
   const r = await getJson(`https://api.dexscreener.com/latest/dex/search?q=${encodeURIComponent(q)}`)
-  return (r.pairs ?? []).map((p: any) => parsePair(p)).sort((a: DexPair, b: DexPair) => b.liquidityUsd - a.liquidityUsd)
+  return (r.pairs ?? []).map((p: any) => parsePair(p)).sort((a: DexPair, b: DexPair) => Math.min(b.buys24h, b.sells24h) - Math.min(a.buys24h, a.sells24h))
 }
 
 /** Volumen diario promedio de los 20 días anteriores, y cuántos días de historia hay. */

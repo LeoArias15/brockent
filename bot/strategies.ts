@@ -175,7 +175,7 @@ export function memeSignal(m: MemeInput): Signal {
   return {
     strategy: 'salto_memecoin', enter, score: ratio, checks,
     reason: enter
-      ? `Subió ${pct(m.change24h)} en 24 horas con ${ratio.toFixed(1)} veces su volumen normal.`
+      ? `Subió ${(m.change24h * 100).toFixed(1)}% en 24 horas con ${ratio.toFixed(1)} veces su volumen normal.`
       : `Falta: ${checks.filter((k) => !k.ok).map((k) => k.label.toLowerCase()).join('; ')}.`,
   }
 }
