@@ -42,7 +42,10 @@ export function Home({ w, snap, now, pending, onData, onBuy }: { w: Wallet; snap
       <section className="panel overflow-hidden" aria-labelledby="valor">
       <div className="grid lg:grid-cols-[1fr_360px]">
         <div className="min-w-0 p-5 sm:p-7">
-          <h1 id="valor" className="text-sm font-medium text-muted-foreground">Tu cartera ficticia</h1>
+          <div className="flex items-center justify-between gap-3">
+            <h1 id="valor" className="text-sm font-medium text-muted-foreground">Tu cartera ficticia</h1>
+            <button type="button" onClick={onBuy} className="press flex h-9 items-center gap-1.5 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground"><Plus aria-hidden className="size-4" />Comprar</button>
+          </div>
           <div className="mt-1 text-[2.6rem] leading-none font-bold tracking-[-0.03em] sm:text-6xl">
             <NumberTicker value={w.value} decimals={2} format={money} startOnView={false} />
           </div>
@@ -70,10 +73,7 @@ export function Home({ w, snap, now, pending, onData, onBuy }: { w: Wallet; snap
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 sm:gap-5 lg:grid-cols-2">
         <section className="panel p-5 sm:p-6" aria-labelledby="tiene">
-          <div className="flex items-center justify-between gap-3">
-            <h2 id="tiene" className="text-base font-semibold">En tu cartera</h2>
-            <button type="button" onClick={onBuy} className="press flex h-9 items-center gap-1.5 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground"><Plus aria-hidden className="size-4" />Comprar</button>
-          </div>
+          <h2 id="tiene" className="text-base font-semibold">En tu cartera</h2>
           {w.p.positions.length === 0 && <p className="mt-3 text-sm text-muted-foreground">Nada por ahora. En cuanto una regla se cumpla, compra solo y aparece aquí.</p>}
           <ul className="mt-2 divide-y">
             {[...w.p.positions].sort((a, b) => b.valueMXN - a.valueMXN).map((x) => {

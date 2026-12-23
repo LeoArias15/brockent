@@ -15,6 +15,8 @@ type Filter = 'todo' | 'stocks' | 'crypto' | 'memecoins'
 
 /** Primero las señales activas; luego las que cumplen más condiciones. */
 const best = (w: WatchItem) => [...w.signals].sort((a, b) => ratio(b) - ratio(a))[0]
+/** Solo espera a que su bolsa abra. */
+const waits = (w: WatchItem) => w.blocked === 'Espera a que abra su bolsa.'
 const ratio = (s: WatchItem['signals'][number]) => (s.enter ? 2 : 0) + s.checks.filter((c) => c.ok).length / Math.max(1, s.checks.length)
 
 export function Opportunities({ onBuy, snap, held, live, now, dark }: { onBuy: (i: Instrument) => void; snap: Snapshot; held: Set<string>; live: Record<string, number>; now: number; dark: boolean }) {
@@ -23,6 +25,12 @@ export function Opportunities({ onBuy, snap, held, live, now, dark }: { onBuy: (
   const list = snap.watch.filter((w) => w.signals.length && !held.has(w.symbol) && (filter === 'todo' || bucketOfMarket(w.market) === filter))
     .sort((a, b) => ratio(best(b)) - ratio(best(a)) || best(b).score - best(a).score)
   const shown = all ? list : list.slice(0, 8)
+  const ready = (w: WatchItem) => best(w).enter
+  const groups = [
+    { title: 'Cumplen todo; esperan a que abra su bolsa', items: shown.filter((w) => ready(w) && waits(w)) },
+    { title: 'Cumplen todo', items: shown.filter((w) => ready(w) && !waits(w)) },
+    { title: 'Todavía les falta algo', items: shown.filter((w) => !ready(w)) },
+  ].filter((g) => g.items.length)
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
       <section className="panel min-w-0 p-5 sm:p-6" aria-labelledby="cerca">
@@ -30,9 +38,11 @@ export function Opportunities({ onBuy, snap, held, live, now, dark }: { onBuy: (
           <h1 id="cerca" className="text-lg font-semibold">Lo que está vigilando</h1>
           <SegmentedControl<Filter> size="sm" aria-label="Filtrar" value={filter} onChange={(f) => { setFilter(f); setAll(false) }} options={[{ value: 'todo', label: 'Todo' }, { value: 'stocks', label: 'Acciones' }, { value: 'crypto', label: 'Cripto' }, { value: 'memecoins', label: 'Memes' }]} />
         </div>
-        <p className="mt-2 text-sm text-muted-foreground">Compra cuando se cumplen todas las condiciones. Toca una para ver qué le falta.</p>
-        <ul className="mt-3 divide-y">
-          {shown.map((w) => {
+        <p className="mt-2 text-sm text-muted-foreground">Compra cuando se cumplen todas las condiciones. Toca una para ver el detalle.</p>
+        {groups.map((g) => <div key={g.title}>
+        <h2 className="mt-5 text-sm font-semibold text-muted-foreground">{g.title}</h2>
+        <ul className="mt-1 divide-y">
+          {g.items.map((w) => {
             const s = best(w), px = live[w.symbol] ?? w.price
             return (
               <li key={w.symbol}>
@@ -40,7 +50,7 @@ export function Opportunities({ onBuy, snap, held, live, now, dark }: { onBuy: (
                   <span className="flex items-center gap-3">
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold">{w.name}</span>
-                      <span className="block text-sm leading-snug text-muted-foreground">{s.enter ? (w.blocked ?? 'Lista para comprar.') : marketName[w.market]}</span>
+                      <span className="block text-sm leading-snug text-muted-foreground">{marketName[w.market]}{s.enter && w.blocked && !waits(w) && `. ${w.blocked}`}</span>
                     </span>
                     <Pips checks={s.checks} />
                     <span className="w-24 text-right sm:w-28"><span className="block truncate text-sm font-semibold tabular-nums">{price(px, w.currency)}</span>{w.change1d !== null && <span className={cn('block text-sm tabular-nums', tone(w.change1d))}>{pct(w.change1d)}</span>}</span>
@@ -70,6 +80,7 @@ export function Opportunities({ onBuy, snap, held, live, now, dark }: { onBuy: (
             )
           })}
         </ul>
+        </div>)}
         {list.length > 8 && <button type="button" onClick={() => setAll(!all)} className="press mt-3 h-11 w-full rounded-xl bg-muted text-sm font-semibold">{all ? 'Ver menos' : `Ver las ${list.length}`}</button>}
       </section>
 

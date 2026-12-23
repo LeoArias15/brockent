@@ -1,5 +1,5 @@
 import { ArrowDown, Check, ChevronLeft, Clock, Search } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { ThinkingOrb } from 'thinking-orbs'
 import type { Instrument, PendingOrder, Position, Snapshot } from '../../shared/types.ts'
 import { orderCost } from '../../bot/broker.ts'
@@ -7,7 +7,7 @@ import { isOpen } from '../../bot/calendar.ts'
 import { costs } from '../../bot/config.ts'
 import { catalog, MIN_ORDER_MXN } from '../../bot/orders.ts'
 import { OTPInput } from '@/components/motion/otp-input'
-import SlideCommit from '@/components/reactbits/slide-commit'
+import { GlassSlideToConfirm } from '@/components/liquid-glass/glass-slide-to-confirm'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { marketName, TELEGRAM_URL } from '@/lib/copy'
 import type { BotData } from '@/lib/data'
@@ -34,7 +34,7 @@ function useOrder(onData: (d: BotData) => void) {
       const r = await order(id.current, o)
       id.current = null
       // Deja ver la palomita antes de cambiar la pantalla.
-      setTimeout(() => { setDone(r); setBusy(false); onData(r.data) }, 900)
+      setTimeout(() => { setDone(r); setBusy(false); onData(r.data) }, 1100)
     } catch (e) { setError((e as Error).message); setBusy(false); throw e }
   }
   /** Al cambiar el monto ya es otra orden. */
@@ -87,16 +87,11 @@ const otpText = { progress: '{entered} de {total} números.', entered: '{digit}.
 
 /** Se desliza para confirmar: así ninguna orden sale por un toque accidental. */
 function Slide({ label, disabled, onConfirm }: { label: string; disabled?: boolean; onConfirm: () => Promise<unknown> }) {
-  const box = useRef<HTMLDivElement>(null)
-  const [width, setWidth] = useState(0)
-  useEffect(() => {
-    const ro = new ResizeObserver(([e]) => setWidth(Math.round(e.contentRect.width)))
-    ro.observe(box.current!)
-    return () => ro.disconnect()
-  }, [])
   return (
-    <div ref={box} className="h-14" data-no-drag onPointerDown={(e) => e.stopPropagation()}>
-      {width > 0 && <SlideCommit label={label} ariaLabel={label.replace('Desliza para ', '').replace(/^./, (c) => c.toUpperCase())} doneLabel="Listo" errorLabel="No se hizo" width={width} disabled={disabled} onConfirm={onConfirm} trackColor="var(--muted)" handleColor="var(--primary)" successColor="var(--up)" dangerColor="var(--down)" />}
+    <div className="relative">
+      <GlassSlideToConfirm size="lg" disabled={disabled} onConfirm={onConfirm} pendingLabel="Haciendo la orden" successLabel="Listo" errorLabel="No se hizo. Desliza otra vez" fillClassName="bg-primary text-primary-foreground">{label}</GlassSlideToConfirm>
+      {/* VoiceOver no puede deslizar: tiene su propio botón. */}
+      <button type="button" tabIndex={-1} disabled={disabled} className="sr-only" onClick={() => { onConfirm().catch(() => {}) }}>{label.replace('Desliza para ', '').replace(/^./, (c) => c.toUpperCase())}</button>
     </div>
   )
 }

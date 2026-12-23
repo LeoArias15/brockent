@@ -13,6 +13,7 @@
   --muted-foreground: #66666b;
   --border: #e3e3e8;
   --border-strong: #d1d1d6;
+  --glass: #dce9f8;
   --primary: #0066d6;
   --primary-foreground: #ffffff;
   --up: #1e7e36;
@@ -33,6 +34,7 @@
   --muted-foreground: #a1a1a8;
   --border: #38383a;
   --border-strong: #48484a;
+  --glass: #20364f;
   --primary: #409cff;
   --primary-foreground: #000000;
   --up: #30d158;

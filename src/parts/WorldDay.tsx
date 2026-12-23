@@ -42,12 +42,14 @@ export function WorldDay({ now }: { now: number }) {
         <div className="relative space-y-2">
           {bars.map((b) => {
             const on = minute >= b.from && minute < b.to
+            // Cuando la línea de la hora cae sobre el texto, el texto va al otro lado de la línea.
+            const under = minute >= b.from - 10 && minute < Math.min(b.to, b.from + (b.market === 'crypto' ? 360 : 200))
             return (
               <div key={b.market} className="relative h-7 rounded-lg bg-muted">
                 {b.from >= 0 && (
                   <div
                     className={cn('absolute inset-y-0 flex items-center overflow-hidden rounded-lg px-2 text-xs font-medium whitespace-nowrap tabular-nums', on ? 'bg-primary text-primary-foreground' : 'bg-border-strong text-foreground')}
-                    style={{ left: at(b.from), width: at(b.to - b.from) }}
+                    style={{ left: at(b.from), width: at(b.to - b.from), ...(under ? { paddingLeft: `calc(${at(minute - b.from)} + 0.6rem)` } : {}) }}
                   >
                     <span className={b.market === 'crypto' ? '' : 'max-sm:sr-only'}>{b.market === 'crypto' ? 'Todo el día' : `${label(b.from)} a ${label(b.to)}`}</span>
                   </div>

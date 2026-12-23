@@ -12,6 +12,7 @@
     --color-muted: var(--muted);
     --color-muted-foreground: var(--muted-foreground);
     --color-primary: var(--primary);
+    --color-glass: var(--glass);
     --color-primary-foreground: var(--primary-foreground);
     --color-border: var(--border);
     --color-ring: var(--primary);

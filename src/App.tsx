@@ -2,8 +2,7 @@ import { ChartNoAxesCombined, House, Radar, Send } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
 import { ThinkingOrb } from 'thinking-orbs'
-import { LiquidGlass } from '@/components/aceternity/liquid-glass'
-import { AnimatedBackground } from '@/components/motion-primitives/animated-background'
+import { GlassLens } from '@/components/liquid-glass/glass-lens'
 import { TextShimmer } from '@/components/motion-primitives/text-shimmer'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { TELEGRAM_URL } from '@/lib/copy'
@@ -80,16 +79,17 @@ export function App() {
       <footer className="mt-8 px-1 text-xs text-muted-foreground">Dinero ficticio con precios reales; los de las bolsas pueden traer hasta 20 minutos de retraso. No es asesoría financiera.</footer>
 
       <div aria-hidden className="pointer-events-none fixed inset-x-0 bottom-0 z-30 h-[calc(6rem+env(safe-area-inset-bottom))] bg-linear-to-t from-background to-transparent sm:hidden" />
-      <nav aria-label="Secciones" className="fixed inset-x-0 bottom-[max(0.75rem,calc(env(safe-area-inset-bottom)-0.5rem))] z-40 mx-auto w-fit rounded-full shadow-[0_8px_30px_rgb(0_0_0/0.16)] sm:hidden">
-        <LiquidGlass style={{ backgroundColor: 'color-mix(in srgb, var(--card) 72%, transparent)' }} contentClassName="flex p-1" className="ring-1 ring-border">
-          <AnimatedBackground defaultValue={tab} onValueChange={(v) => v && go(v as Tab)} className="rounded-full bg-primary/12" transition={{ type: 'spring', bounce: 0.15, duration: 0.45 }}>
-            {tabs.map(({ value, label, Icon }) => (
-              <button key={value} data-id={value} type="button" aria-current={tab === value ? 'page' : undefined} className={cn('h-13 w-24 items-center justify-center text-[11px] font-semibold', tab === value ? 'text-primary' : 'text-foreground/75')}>
-                <span className="flex flex-col items-center gap-0.5"><Icon aria-hidden className="size-6" />{label}</span>
-              </button>
-            ))}
-          </AnimatedBackground>
-        </LiquidGlass>
+      <nav className="fixed inset-x-0 bottom-[max(0.75rem,calc(env(safe-area-inset-bottom)-0.5rem))] z-40 mx-auto w-fit rounded-full shadow-[0_8px_30px_rgb(0_0_0/0.16)] sm:hidden">
+        {/* La selección es un lente de vidrio: viaja, dobla lo que cruza y también se puede arrastrar. */}
+        <div role="tablist" aria-label="Secciones" data-glass-host="" className="relative isolate flex rounded-full bg-card/72 p-1 ring-1 ring-border backdrop-blur-xl backdrop-saturate-180">
+          <GlassLens value={tab} />
+          {tabs.map(({ value, label, Icon }) => (
+            <button key={value} type="button" role="tab" aria-selected={tab === value} onClick={() => go(value)} className={cn('relative flex h-13 w-24 items-center justify-center rounded-full text-[11px] font-semibold select-none', tab === value ? 'text-primary' : 'text-foreground/75')}>
+              {tab === value && <span aria-hidden data-glass-highlight="" className="absolute inset-0 rounded-full bg-glass [[data-glass-moving]_&]:opacity-0" />}
+              <span className="relative z-20 flex flex-col items-center gap-0.5"><Icon aria-hidden className="size-6" />{label}</span>
+            </button>
+          ))}
+        </div>
       </nav>
     </div>
     </>
