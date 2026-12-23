@@ -1,11 +1,12 @@
 import { ArrowDown, ArrowUp, ChevronRight } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import type { Position, Snapshot, Trade } from '../../shared/types.ts'
 import Timeline from '@/components/arc/timeline/timeline'
 import { BudgetDonut } from '@/components/bencho/budget-donut/BudgetDonut'
 import { Sparkline } from '@/components/charts/sparkline'
 import { Drawer } from '@/components/motion/drawer'
 import { NumberTicker } from '@/components/motion/number-ticker'
+import SpotlightCard from '@/components/reactbits/spotlight-card'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { bucketInfo, marketName, strategyCopy } from '@/lib/copy'
 import type { Wallet } from '@/lib/data'
@@ -13,6 +14,8 @@ import { dayTime, money, pct, price, signed, tone } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { Delta } from '@/parts/Delta'
 import { EquityChart } from '@/parts/EquityChart'
+import { Days } from '@/parts/Days'
+import { SellPlan } from '@/parts/SellPlan'
 import { WorldDay } from '@/parts/WorldDay'
 
 const ranges = { dia: 86_400_000, semana: 7 * 86_400_000, todo: Infinity }
@@ -35,7 +38,11 @@ export function Home({ w, snap, now }: { w: Wallet; snap: Snapshot; now: number 
 
   return (
     <div className="space-y-4 sm:space-y-5">
-      <section className="panel grid overflow-hidden lg:grid-cols-[1fr_360px]" aria-labelledby="valor">
+      <SpotlightCard
+        role="region" aria-labelledby="valor" className="rounded-[20px]" spotlightColor="var(--primary)" spotlightSize={420} intensity={0.14} flare={false}
+        style={{ '--spotlight-card-surface': 'var(--card)', '--spotlight-card-border': 'var(--border)', '--spotlight-card-shadow': 'none' } as CSSProperties}
+      >
+      <div className="grid lg:grid-cols-[1fr_360px]">
         <div className="min-w-0 p-5 sm:p-7">
           <h1 id="valor" className="text-sm font-medium text-muted-foreground">Tu cartera ficticia</h1>
           <div className="mt-1 text-[2.6rem] leading-none font-bold tracking-tight sm:text-6xl">
@@ -46,7 +53,7 @@ export function Home({ w, snap, now }: { w: Wallet; snap: Snapshot; now: number 
             <span className={cn('font-semibold tabular-nums', tone(w.gainPct))}>{signed(w.gain)}</span>
             <span className="text-muted-foreground">desde que empezó{w.day !== null && <> · <span className="tabular-nums">{signed(w.day)}</span> en 24 horas</>}</span>
           </div>
-          <div className="mt-6 h-56 sm:h-64"><EquityChart points={points} base={w.p.initialCash} long={points.at(-1)!.t - points[0].t > 2 * 86_400_000} /></div>
+          <div className="mt-6 h-56 sm:h-64 lg:h-84"><EquityChart points={points} base={w.p.initialCash} long={points.at(-1)!.t - points[0].t > 2 * 86_400_000} /></div>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
             <SegmentedControl size="sm" aria-label="Periodo de la gráfica" value={range} onChange={setRange} options={[{ value: 'dia', label: '24 horas' }, { value: 'semana', label: '7 días' }, { value: 'todo', label: 'Todo' }]} />
             <p className="text-xs text-muted-foreground">La línea punteada son tus {money(w.p.initialCash)} iniciales.</p>
@@ -58,8 +65,10 @@ export function Home({ w, snap, now }: { w: Wallet; snap: Snapshot; now: number 
             <div><dt className="text-muted-foreground">Ventas ganadoras</dt><dd className="mt-0.5 text-lg font-semibold tabular-nums">{sells.length ? `${wins} de ${sells.length}` : 'Sin ventas aún'}</dd></div>
             <div><dt className="text-muted-foreground">Comisiones pagadas</dt><dd className="mt-0.5 text-lg font-semibold tabular-nums">{money(w.p.costsPaid)}</dd></div>
           </dl>
+          <Days equity={w.p.equity} value={w.value} base={w.p.initialCash} now={now} />
         </div>
-      </section>
+      </div>
+      </SpotlightCard>
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 sm:gap-5 lg:grid-cols-2">
         <section className="panel p-5 sm:p-6" aria-labelledby="tiene">
@@ -133,7 +142,7 @@ function Detail({ x, onClose }: { x: Position; onClose: () => void }) {
       <h3 className="mt-6 text-sm font-semibold">Por qué la compró</h3>
       <p className="mt-1 text-sm text-muted-foreground">{x.reason}</p>
       <h3 className="mt-5 text-sm font-semibold">Cuándo la va a vender</h3>
-      <p className="mt-1 text-sm text-muted-foreground">{strategyCopy[x.strategy].sells}</p>
+      <SellPlan x={x} />
       {x.dex && /^https:\/\/dexscreener\.com\//.test(x.dex.url) && <a href={x.dex.url} target="_blank" rel="noreferrer" className="mt-5 text-sm font-semibold text-primary underline-offset-4 hover:underline">Ver su gráfica en DEX Screener</a>}
       <button type="button" onClick={onClose} className="press mt-8 h-11 shrink-0 rounded-xl bg-muted font-semibold">Cerrar</button>
     </div>

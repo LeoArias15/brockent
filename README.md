@@ -32,4 +32,4 @@ npm run build && npm start   # bot y página locales, con su propia cartera
 
 ## Librerías de la interfaz
 
-beUI, EvilCharts, affectUI, Kobra, Bencho, Arc (uiarc), BoardUI, transitions.dev y libraries.dev, en sus piezas gratuitas.
+beUI, EvilCharts, affectUI, Kobra, Bencho, Arc (uiarc), BoardUI, transitions.dev, libraries.dev, shadcn/ui, Magic UI, Aceternity UI, React Bits, Motion Primitives y Tremor, en sus piezas gratuitas.

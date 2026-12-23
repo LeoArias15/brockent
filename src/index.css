@@ -17,6 +17,8 @@
     --color-ring: var(--primary);
     --color-popover: var(--card);
     --color-popover-foreground: var(--foreground);
+    --animate-marquee: marquee var(--duration) infinite linear;
+    --animate-spotlight: spotlight 1.6s ease 0.2s 1 forwards;
     --color-accent: var(--accent);
     --color-up: var(--up);
     --color-down: var(--down);
@@ -123,7 +125,8 @@
 @layer base {
   * { border-color: var(--border); }
   html { scrollbar-gutter: stable; -webkit-text-size-adjust: 100%; }
-  body { background: var(--background); color: var(--foreground); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+  html { background: var(--background); }
+  body { position: relative; isolation: isolate; color: var(--foreground); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
   button { cursor: pointer; }
   :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
   h1, h2, h3 { text-wrap: balance; }
@@ -134,6 +137,10 @@
 
 /* En el iPhone, como app, el contenido no debe quedar bajo la barra de estado ni la de inicio. */
 .safe-drawer.safe-drawer { padding-top: calc(1.5rem + env(safe-area-inset-top)); padding-bottom: calc(1.5rem + env(safe-area-inset-bottom)); }
+
+@keyframes marquee { to { transform: translateX(calc(-100% - var(--gap))); } }
+@keyframes spotlight { from { opacity: 0; transform: translate(-72%, -62%) scale(0.5); } to { opacity: 1; transform: translate(-50%, -40%) scale(1); } }
+.glow { background: radial-gradient(60% 100% at 30% 0%, color-mix(in srgb, var(--primary) 13%, transparent), transparent 70%); }
 
 @utility panel {
     background: var(--card);

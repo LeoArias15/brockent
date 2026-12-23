@@ -2,12 +2,16 @@ import { ChartNoAxesCombined, House, Radar, Send } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
 import { ThinkingOrb } from 'thinking-orbs'
+import { Spotlight } from '@/components/aceternity/spotlight'
+import { AnimatedBackground } from '@/components/motion-primitives/animated-background'
+import { TextShimmer } from '@/components/motion-primitives/text-shimmer'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { TELEGRAM_URL } from '@/lib/copy'
 import { useBot, useLivePrices, useNow, useWallet } from '@/lib/data'
 import { ago } from '@/lib/format'
 import { useEstilo } from '@/lib/theme'
 import { cn } from '@/lib/utils'
+import { Ticker } from '@/parts/Ticker'
 import { StylePicker } from '@/parts/StylePicker'
 import { Home } from '@/views/Home'
 import { Opportunities } from '@/views/Opportunities'
@@ -34,6 +38,10 @@ export function App() {
   const late = snap ? now - snap.updatedAt > 20 * 60_000 : false
 
   return (
+    <>
+    <div aria-hidden className="glow pointer-events-none absolute inset-x-0 top-0 -z-10 h-[640px] overflow-hidden">
+      {estilo.dark && <Spotlight className="-top-40 left-0 max-sm:hidden md:-top-20 md:left-40" fill="var(--primary)" />}
+    </div>
     <div className="mx-auto min-h-dvh max-w-6xl pt-[env(safe-area-inset-top)] pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(7rem+env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] sm:px-6 sm:pb-12">
       <header className="flex h-18 items-center gap-3">
         <a href="#inicio" className="flex items-center gap-2.5 text-lg font-bold tracking-tight"><Logo />Brockent</a>
@@ -52,6 +60,8 @@ export function App() {
         </div>
       )}
 
+      {snap && <Ticker snap={snap} live={live} />}
+
       <main>
         {!w || !snap ? <Loading failed={failed} /> : (
           <AnimatePresence mode="wait" initial={false}>
@@ -67,11 +77,16 @@ export function App() {
       <footer className="mt-8 px-1 text-xs text-muted-foreground">Dinero ficticio con precios reales; los de las bolsas pueden traer hasta 20 minutos de retraso. No es asesoría financiera.</footer>
 
       <nav aria-label="Secciones" className="glass-strong fixed inset-x-0 bottom-0 z-40 grid grid-cols-3 border-t pb-[env(safe-area-inset-bottom)] sm:hidden">
-        {tabs.map(({ value, label, Icon }) => (
-          <button key={value} type="button" aria-current={tab === value ? 'page' : undefined} onClick={() => go(value)} className={cn('flex h-16 flex-col items-center justify-center gap-1 text-xs font-semibold', tab === value ? 'text-primary' : 'text-muted-foreground')}><Icon aria-hidden className="size-5" />{label}</button>
-        ))}
+        <AnimatedBackground defaultValue={tab} onValueChange={(v) => v && go(v as Tab)} className="inset-x-5 inset-y-1.5 rounded-2xl bg-primary/14" transition={{ type: 'spring', bounce: 0.15, duration: 0.45 }}>
+          {tabs.map(({ value, label, Icon }) => (
+            <button key={value} data-id={value} type="button" aria-current={tab === value ? 'page' : undefined} className={cn('h-16 w-full items-center justify-center text-xs font-semibold', tab === value ? 'text-primary' : 'text-muted-foreground')}>
+              <span className="flex flex-col items-center gap-1"><Icon aria-hidden className="size-5" />{label}</span>
+            </button>
+          ))}
+        </AnimatedBackground>
       </nav>
     </div>
+    </>
   )
 }
 
@@ -80,7 +95,7 @@ function Loading({ failed }: { failed: boolean }) {
     <div className="panel grid min-h-96 place-items-center p-8 text-center">
       <div>
         <div className="mx-auto w-fit">{!failed && <ThinkingOrb state="connecting" size={64} />}</div>
-        <p className="mt-4 font-semibold">{failed ? 'No se pudo conectar con el bot' : 'Conectando con el bot'}</p>
+        {failed ? <p className="mt-4 font-semibold">No se pudo conectar con el bot</p> : <TextShimmer className="mt-4 font-semibold">Conectando con el bot</TextShimmer>}
         {failed && <p className="mt-1 text-sm text-muted-foreground">Revisa tu internet. La página lo intenta de nuevo cada 45 segundos.</p>}
       </div>
     </div>
