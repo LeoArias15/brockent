@@ -1,0 +1,161 @@
+export type Market = 'MX' | 'US' | 'UK' | 'AE' | 'crypto' | 'memecoins' | 'dex' | 'fx'
+export type Bucket = 'stocks' | 'crypto' | 'memecoins'
+export type StrategyId = 'tendencia' | 'ruptura_volumen' | 'salto_memecoin'
+
+/** Vela. `t` es la apertura en ms; `v` es volumen en moneda de cotización cuando la fuente lo da. */
+export interface Bar { t: number; o: number; h: number; l: number; c: number; v: number }
+
+export interface Instrument {
+  symbol: string
+  name: string
+  market: Market
+  currency: string
+  sector?: string
+}
+
+export interface Position {
+  id: string
+  symbol: string
+  name: string
+  market: Market
+  bucket: Bucket
+  strategy: StrategyId
+  currency: string
+  qty: number
+  entryPrice: number
+  openedAt: number
+  /** Costo pendiente de recuperar en MXN, comisiones e impuestos incluidos. */
+  costMXN: number
+  /** Mayor precio de cierre visto desde la entrada, en moneda local. */
+  peak: number
+  halfSold: boolean
+  lastPrice: number
+  lastPriceAt: number
+  /** Valor de mercado en MXN, sin descontar la comisión de salida. */
+  valueMXN: number
+  reason: string
+  /** Solo para monedas fuera de Binance. */
+  dex?: { chain: string; pair: string; url: string; liquidityUsd: number }
+}
+
+export interface Trade {
+  id: string
+  t: number
+  side: 'compra' | 'venta'
+  symbol: string
+  name: string
+  market: Market
+  strategy: StrategyId
+  currency: string
+  qty: number
+  price: number
+  fx: number
+  grossMXN: number
+  costsMXN: number
+  /** Solo en ventas: resultado neto después de todos los costos. */
+  pnlMXN?: number
+  pnlPct?: number
+  heldMs?: number
+  reason: string
+}
+
+export interface Portfolio {
+  id: string
+  name: string
+  scale: number
+  initialCash: number
+  cash: number
+  createdAt: number
+  positions: Position[]
+  trades: Trade[]
+  equity: { t: number; v: number }[]
+  costsPaid: number
+  /** símbolo:estrategia -> ms hasta el que no se vuelve a comprar. */
+  cooldowns: Record<string, number>
+  /** Lo que habría valido comprar y mantener dólares, para comparar. */
+  startUsdMxn: number
+}
+
+export interface Check { label: string; ok: boolean; detail: string }
+
+export interface Signal {
+  strategy: StrategyId
+  /** true cuando la regla de entrada se cumple con velas cerradas. */
+  enter: boolean
+  score: number
+  reason: string
+  checks: Check[]
+}
+
+export interface WatchItem extends Instrument {
+  price: number
+  priceAt: number
+  priceMXN: number
+  change1d: number | null
+  open: boolean
+  /** Última vez que se descargaron sus precios. */
+  checkedAt: number
+  spark: number[]
+  signals: Signal[]
+  /** Por qué no se compró aunque la señal estuviera activa. */
+  blocked?: string
+  dex?: { chain: string; pair: string; url: string; liquidityUsd: number; ageDays: number; volume24hUsd: number }
+}
+
+export interface NewsItem { id: string; t: number; title: string; url: string; source: string; symbols: string[]; alert: boolean }
+
+export interface MarketStatus { market: Market; name: string; open: boolean; nextChange: number | null; hours: string }
+
+export interface BotState {
+  version: 1
+  portfolios: Portfolio[]
+  /** Pausa las compras nuevas; las ventas siguen para no dejar posiciones sin vigilar. */
+  paused: boolean
+  /** Último día (CDMX) en que se envió el resumen por Telegram. */
+  lastSummary: string
+}
+
+export interface Snapshot {
+  version: 1
+  updatedAt: number
+  startedAt: number
+  ticks: number
+  fx: Record<string, number>
+  markets: MarketStatus[]
+  watch: WatchItem[]
+  news: NewsItem[]
+  /** Fallas de la última revisión, en palabras para la página. */
+  errors: string[]
+  paused: boolean
+  log: { t: number; text: string; kind: 'compra' | 'venta' | 'info' | 'error' }[]
+}
+
+export interface BacktestSegment {
+  from: number
+  to: number
+  returnPct: number
+  benchmarkPct: number
+  maxDrawdownPct: number
+  benchmarkDrawdownPct: number
+  trades: number
+  winRatePct: number | null
+  costsMXN: number
+  finalMXN: number
+  curve: { t: number; s: number; b: number }[]
+}
+
+export interface BacktestResult {
+  id: string
+  strategy: StrategyId
+  label: string
+  universe: string
+  timeframe: string
+  capitalMXN: number
+  design: BacktestSegment
+  holdout: BacktestSegment
+  holdoutX10: BacktestSegment
+  passed: boolean
+  notes: string[]
+}
+
+export interface BacktestReport { version: 1; ranAt: number; results: BacktestResult[] }

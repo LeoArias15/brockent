@@ -1,0 +1,376 @@
+{
+ "version": 1,
+ "date": "2026-12-22",
+ "base_currency": "MXN",
+ "initial_cash": 10000,
+ "portfolio_loss_stop": null,
+ "notes": [
+  "Hipotesis por probar, no estrategias rentables demostradas.",
+  "Las senales usan solo velas cerradas; la orden se llena al siguiente precio disponible con el mercado abierto (en pruebas historicas, la apertura siguiente).",
+  "Los precios .L vienen en peniques (GBp): dividir entre 100.",
+  "AED/MXN = USD/MXN / 3.6725; AEDMXN=X no existe en Yahoo.",
+  "Dubai trae cerca de 270 dias vacios en 10 anos: descartar velas con cierre nulo, no rellenarlas.",
+  "Usar precios ajustados por splits. Fracciones de accion permitidas solo en la simulacion."
+ ],
+ "universe": {
+  "MX": {
+   "tz": "America/Mexico_City",
+   "currency": "MXN",
+   "stocks": [
+    {
+     "symbol": "WALMEX.MX",
+     "name": "Walmart de México",
+     "sector": "Consumo"
+    },
+    {
+     "symbol": "AMXB.MX",
+     "name": "América Móvil",
+     "sector": "Telecomunicaciones"
+    },
+    {
+     "symbol": "GFNORTEO.MX",
+     "name": "Banorte",
+     "sector": "Banca"
+    },
+    {
+     "symbol": "FEMSAUBD.MX",
+     "name": "FEMSA",
+     "sector": "Consumo"
+    },
+    {
+     "symbol": "GMEXICOB.MX",
+     "name": "Grupo México",
+     "sector": "Minería"
+    },
+    {
+     "symbol": "CEMEXCPO.MX",
+     "name": "Cemex",
+     "sector": "Construcción"
+    },
+    {
+     "symbol": "BIMBOA.MX",
+     "name": "Bimbo",
+     "sector": "Alimentos"
+    },
+    {
+     "symbol": "GAPB.MX",
+     "name": "Aeropuertos del Pacífico",
+     "sector": "Aeropuertos"
+    },
+    {
+     "symbol": "ASURB.MX",
+     "name": "Aeropuertos del Sureste",
+     "sector": "Aeropuertos"
+    },
+    {
+     "symbol": "AC.MX",
+     "name": "Arca Continental",
+     "sector": "Bebidas"
+    }
+   ]
+  },
+  "US": {
+   "tz": "America/New_York",
+   "currency": "USD",
+   "stocks": [
+    {
+     "symbol": "AAPL",
+     "name": "Apple",
+     "sector": "Tecnología"
+    },
+    {
+     "symbol": "MSFT",
+     "name": "Microsoft",
+     "sector": "Tecnología"
+    },
+    {
+     "symbol": "NVDA",
+     "name": "Nvidia",
+     "sector": "Semiconductores"
+    },
+    {
+     "symbol": "AMZN",
+     "name": "Amazon",
+     "sector": "Consumo"
+    },
+    {
+     "symbol": "GOOGL",
+     "name": "Alphabet",
+     "sector": "Tecnología"
+    },
+    {
+     "symbol": "TSLA",
+     "name": "Tesla",
+     "sector": "Automotriz"
+    },
+    {
+     "symbol": "JPM",
+     "name": "JPMorgan Chase",
+     "sector": "Banca"
+    },
+    {
+     "symbol": "KO",
+     "name": "Coca-Cola",
+     "sector": "Bebidas"
+    },
+    {
+     "symbol": "WMT",
+     "name": "Walmart",
+     "sector": "Consumo"
+    },
+    {
+     "symbol": "XOM",
+     "name": "ExxonMobil",
+     "sector": "Energía"
+    }
+   ]
+  },
+  "UK": {
+   "tz": "Europe/London",
+   "currency": "GBp",
+   "stocks": [
+    {
+     "symbol": "HSBA.L",
+     "name": "HSBC",
+     "sector": "Banca"
+    },
+    {
+     "symbol": "SHEL.L",
+     "name": "Shell",
+     "sector": "Energía"
+    },
+    {
+     "symbol": "AZN.L",
+     "name": "AstraZeneca",
+     "sector": "Salud"
+    },
+    {
+     "symbol": "ULVR.L",
+     "name": "Unilever",
+     "sector": "Consumo"
+    },
+    {
+     "symbol": "BP.L",
+     "name": "BP",
+     "sector": "Energía"
+    },
+    {
+     "symbol": "BARC.L",
+     "name": "Barclays",
+     "sector": "Banca"
+    },
+    {
+     "symbol": "LLOY.L",
+     "name": "Lloyds",
+     "sector": "Banca"
+    },
+    {
+     "symbol": "RR.L",
+     "name": "Rolls-Royce",
+     "sector": "Industria"
+    },
+    {
+     "symbol": "TSCO.L",
+     "name": "Tesco",
+     "sector": "Consumo"
+    },
+    {
+     "symbol": "GSK.L",
+     "name": "GSK",
+     "sector": "Salud"
+    }
+   ]
+  },
+  "AE": {
+   "tz": "Asia/Dubai",
+   "currency": "AED",
+   "stocks": [
+    {
+     "symbol": "EMAAR.AE",
+     "name": "Emaar Properties",
+     "sector": "Inmobiliario"
+    },
+    {
+     "symbol": "EMIRATESNBD.AE",
+     "name": "Emirates NBD",
+     "sector": "Banca"
+    },
+    {
+     "symbol": "DIB.AE",
+     "name": "Dubai Islamic Bank",
+     "sector": "Banca"
+    },
+    {
+     "symbol": "DEWA.AE",
+     "name": "DEWA",
+     "sector": "Servicios públicos"
+    },
+    {
+     "symbol": "SALIK.AE",
+     "name": "Salik",
+     "sector": "Peajes"
+    },
+    {
+     "symbol": "EMAARDEV.AE",
+     "name": "Emaar Development",
+     "sector": "Inmobiliario"
+    },
+    {
+     "symbol": "AIRARABIA.AE",
+     "name": "Air Arabia",
+     "sector": "Aerolíneas"
+    },
+    {
+     "symbol": "DU.AE",
+     "name": "du",
+     "sector": "Telecomunicaciones"
+    },
+    {
+     "symbol": "PARKIN.AE",
+     "name": "Parkin",
+     "sector": "Estacionamientos"
+    },
+    {
+     "symbol": "TALABAT.AE",
+     "name": "Talabat",
+     "sector": "Entregas"
+    }
+   ]
+  },
+  "crypto": [
+   "BTCUSDT",
+   "ETHUSDT",
+   "SOLUSDT",
+   "XRPUSDT",
+   "BNBUSDT"
+  ],
+  "memecoins": [
+   "DOGEUSDT",
+   "SHIBUSDT",
+   "PEPEUSDT",
+   "BONKUSDT",
+   "WIFUSDT",
+   "FLOKIUSDT"
+  ],
+  "fx": [
+   "USDTMXN"
+  ]
+ },
+ "costs": {
+  "MX": {
+   "pct": 0.001,
+   "min": 60,
+   "min_ccy": "MXN",
+   "slippage": 0.001
+  },
+  "US": {
+   "per_share": 0.0035,
+   "min": 0.35,
+   "min_ccy": "USD",
+   "max_pct": 0.01,
+   "slippage": 0.0005
+  },
+  "UK": {
+   "pct": 0.0005,
+   "min": 1,
+   "min_ccy": "GBP",
+   "buy_tax_pct": 0.005,
+   "slippage": 0.001
+  },
+  "AE": {
+   "pct": 0.0025,
+   "min": 5,
+   "min_ccy": "AED",
+   "slippage": 0.002
+  },
+  "crypto": {
+   "pct": 0.001,
+   "slippage": 0.0005
+  },
+  "memecoins": {
+   "pct": 0.001,
+   "slippage": 0.005
+  }
+ },
+ "limits_mxn": {
+  "stocks": {
+   "total": 6000,
+   "position": 3000,
+   "max_positions": 2,
+   "max_per_market": 1
+  },
+  "crypto": {
+   "total": 3000,
+   "position": 1000,
+   "max_positions": 3
+  },
+  "memecoins": {
+   "total": 500,
+   "position": 250,
+   "max_positions": 2
+  },
+  "cash_reserve": 500,
+  "one_position_per_symbol": true
+ },
+ "strategies": [
+  {
+   "id": "tendencia",
+   "applies_to": [
+    "MX",
+    "US",
+    "UK",
+    "AE",
+    "BTCUSDT",
+    "ETHUSDT"
+   ],
+   "timeframe": "1d",
+   "min_history_bars": 200,
+   "entry": "close > SMA200 y SMA50 > SMA200, con close > SMA50",
+   "rank_if_many": "mayor rendimiento de 126 velas",
+   "exit": "close < SMA50",
+   "cooldown_bars": 5
+  },
+  {
+   "id": "ruptura_volumen",
+   "applies_to": [
+    "SOLUSDT",
+    "XRPUSDT",
+    "BNBUSDT",
+    "BTCUSDT",
+    "ETHUSDT"
+   ],
+   "timeframe": "1h",
+   "min_history_bars": 504,
+   "entry": "close > maximo de los high de las 480 velas previas (sin la actual) y volumen USDT de las ultimas 24 velas >= 2 x promedio diario de las 480 velas anteriores a esas 24",
+   "rank_if_many": "mayor razon de volumen",
+   "exit": "close <= 0.90 x mayor close desde la entrada",
+   "cooldown_bars": 24
+  },
+  {
+   "id": "salto_memecoin",
+   "applies_to": "memecoins",
+   "timeframe": "5m",
+   "min_history_days": 21,
+   "entry": "cambio 24h entre +20% y +60%, volumen USDT 24h >= 3 x promedio diario de los 20 dias previos y diferencial compra-venta <= 0.5%",
+   "rank_if_many": "mayor razon de volumen",
+   "exit_in_order": [
+    "todo a las 72 horas",
+    "todo si precio <= 0.75 x maximo desde la entrada",
+    "mitad, una sola vez, si precio >= 2 x entrada"
+   ],
+   "cooldown_hours": 72
+  }
+ ],
+ "backtest": {
+  "holdout": "ultimo 30% del historial, sin usarlo para ajustar",
+  "benchmark": "comprar y mantener los mismos activos en partes iguales, con los mismos costos",
+  "report": [
+   "rendimiento neto",
+   "caida maxima",
+   "operaciones",
+   "comisiones",
+   "resultado con 100000 MXN y limites x10"
+  ],
+  "same_bar_order": "ventas antes que compras"
+ }
+}
