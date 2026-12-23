@@ -13,6 +13,7 @@ describe('Telegram', () => {
     const { state, snapshot } = await base()
     const { keyboard } = await answer('/start', state, snapshot)
     for (const b of keyboard!.flat()) {
+      if ('url' in b) { expect(b.url).toMatch(/^https:/); continue }
       const r = await answer(b.callback_data, state, snapshot)
       expect(r.text).not.toMatch(/No entendí|undefined|NaN/)
       expect(r.keyboard).toBeTruthy()

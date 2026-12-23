@@ -12,13 +12,17 @@ const cdmxHour = (t: number) => +new Intl.DateTimeFormat('en-US', { timeZone: 'A
 
 const mainOf = (s: BotState): Portfolio => s.portfolios[0]
 
-export interface Reply { text: string; keyboard?: { text: string; callback_data: string }[][] }
+export interface Reply { text: string; keyboard?: Button[][] }
+type Button = { text: string; callback_data: string } | { text: string; url: string }
 
-export const menu = (paused: boolean) => [
+export const PAGE_URL = 'https://brockent.vercel.app'
+
+export const menu = (paused: boolean): Button[][] => [
   [{ text: '💼 Mi cartera', callback_data: 'cartera' }, { text: '📈 Resultados', callback_data: 'ganancias' }],
   [{ text: '🧾 Movimientos', callback_data: 'movimientos' }, { text: '🕒 Mercados', callback_data: 'mercados' }],
   [{ text: '🔎 Revisar moneda', callback_data: 'revisar' }, { text: '☀️ Resumen', callback_data: 'resumen' }],
   [paused ? { text: '▶️ Reanudar compras', callback_data: 'reanudar' } : { text: '⏸ Pausar compras', callback_data: 'pausar' }],
+  [{ text: '🖥 Abrir la página', url: PAGE_URL }],
 ]
 
 export function tradeText(t: Trade, p: Portfolio): string {
