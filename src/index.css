@@ -126,6 +126,7 @@
   html { scrollbar-gutter: stable; -webkit-text-size-adjust: 100%; }
   html { background: var(--background); }
   html, body { overflow-x: clip; }
+  @media (max-width: 340px) { .ui-seg { --ui-seg-px: 8px !important; } }
   body { color: var(--foreground); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
   button { cursor: pointer; }
   :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
