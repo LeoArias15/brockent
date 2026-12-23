@@ -3,7 +3,6 @@ import { useMemo, useState } from 'react'
 import type { Bucket, PendingOrder, Position, Snapshot, Trade } from '../../shared/types.ts'
 import Timeline from '@/components/arc/timeline/timeline'
 import { BudgetDonut } from '@/components/bencho/budget-donut/BudgetDonut'
-import { Sparkline } from '@/components/charts/sparkline'
 import { NumberTicker } from '@/components/motion/number-ticker'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { bucketInfo, marketName, strategyCopy } from '@/lib/copy'
@@ -13,6 +12,7 @@ import { cn } from '@/lib/utils'
 import { Delta } from '@/parts/Delta'
 import { EquityChart } from '@/parts/EquityChart'
 import { Days } from '@/parts/Days'
+import { Mini } from '@/parts/Mini'
 import { Sheet } from '@/parts/Sheet'
 import { SellPlan } from '@/parts/SellPlan'
 import { PendingList, SellBox } from '@/parts/Trading'
@@ -84,7 +84,7 @@ export function Home({ w, snap, now, pending, onData, onBuy }: { w: Wallet; snap
                   <button type="button" onClick={() => setOpen(x)} className="group flex w-full items-center gap-3 rounded-lg py-3.5 text-left">
                     <Tile bucket={x.bucket} />
                     <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{x.name}</span><span className="block truncate text-sm text-muted-foreground">{marketName[x.market]}</span></span>
-                    {s.length > 5 && <span className="hidden w-24 sm:block"><Sparkline data={s} label={`Precio reciente de ${x.name}`} height={32} showDelta={false} interactive={false} color="var(--muted-foreground)" /></span>}
+                    <Mini data={s} className="sm:w-24" />
                     <span className="text-right"><span className="block font-semibold tabular-nums">{money(x.valueMXN)}</span><span className={cn('block text-sm font-medium tabular-nums', tone(g))}>{pct(g)}</span></span>
                     <ChevronRight aria-hidden className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
                   </button>

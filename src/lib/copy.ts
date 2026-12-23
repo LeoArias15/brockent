@@ -18,7 +18,7 @@ export const strategyCopy: Record<StrategyId, { name: string; buys: string; sell
   manual: { name: 'Compra tuya', buys: 'La pediste tú.', sells: 'Tú decides cuándo. El bot sigue su precio, pero no la vende.' },
 }
 export const marketName: Record<Market, string> = {
-  MX: 'México', US: 'Estados Unidos', UK: 'Londres', AE: 'Dubái', crypto: 'Criptomoneda', memecoins: 'Memecoin', dex: 'Memecoin fuera de Binance', fx: 'Tipo de cambio',
+  MX: 'México', US: 'Estados Unidos', UK: 'Londres', AE: 'Dubái', crypto: 'Cripto', memecoins: 'Memecoin', dex: 'Memecoin fuera de Binance', fx: 'Tipo de cambio',
 }
 export const bucketInfo: Record<Bucket | 'cash', { name: string; hue: string }> = {
   stocks: { name: 'Acciones', hue: 'var(--stocks)' }, crypto: { name: 'Cripto', hue: 'var(--crypto)' }, memecoins: { name: 'Memecoins', hue: 'var(--meme)' }, cash: { name: 'Efectivo', hue: 'var(--cash)' },
