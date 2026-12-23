@@ -295,8 +295,8 @@
  "limits_mxn": {
   "stocks": {
    "total": 6000,
-   "position": 3000,
-   "max_positions": 2,
+   "position": 1500,
+   "max_positions": 4,
    "max_per_market": 1
   },
   "crypto": {

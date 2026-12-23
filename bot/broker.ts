@@ -50,7 +50,8 @@ export function room(p: Portfolio, market: Market, symbol: string, reserved = 0)
   if (same.length >= lim.max_positions) return { blocked: `Ya tiene ${same.length} posiciones de este tipo, el máximo.` }
   if (lim.max_per_market && same.filter((x) => x.market === market).length >= lim.max_per_market)
     return { blocked: 'Ya tiene una acción de esta bolsa, el máximo.' }
-  const used = same.reduce((s, x) => s + x.costMXN, 0)
+  // Una compra hecha cuando el límite era mayor ocupa un lugar, no dos.
+  const used = same.reduce((s, x) => s + Math.min(x.costMXN, lim.position * k), 0)
   const budget = Math.min(lim.position * k, lim.total * k - used, p.cash - reserved - spec.limits_mxn.cash_reserve * k)
   // Menos de media posición no vale la pena: la comisión pesaría demasiado.
   if (budget < (lim.position * k) / 2) return { blocked: 'No queda dinero suficiente para otra posición.' }
