@@ -40,8 +40,8 @@ export function newPortfolio(id: string, name: string, scale: number, now: numbe
 
 export const equityOf = (p: Portfolio) => p.cash + p.positions.reduce((s, x) => s + x.valueMXN, 0)
 
-/** Dinero disponible para una compra nueva, o la razón por la que no se puede. */
-export function room(p: Portfolio, market: Market, symbol: string): { budget: number } | { blocked: string } {
+/** Dinero disponible para una compra nueva, o la razón por la que no se puede. `reserved` es lo apartado para órdenes en espera. */
+export function room(p: Portfolio, market: Market, symbol: string, reserved = 0): { budget: number } | { blocked: string } {
   const bucket: Bucket = bucketOf(market)
   const lim = spec.limits_mxn[bucket], k = p.scale
   if (p.positions.some((x) => x.symbol === symbol)) return { blocked: 'Ya está en la cartera.' }
@@ -51,7 +51,7 @@ export function room(p: Portfolio, market: Market, symbol: string): { budget: nu
   if (lim.max_per_market && same.filter((x) => x.market === market).length >= lim.max_per_market)
     return { blocked: 'Ya tiene una acción de esta bolsa, el máximo.' }
   const used = same.reduce((s, x) => s + x.costMXN, 0)
-  const budget = Math.min(lim.position * k, lim.total * k - used, p.cash - spec.limits_mxn.cash_reserve * k)
+  const budget = Math.min(lim.position * k, lim.total * k - used, p.cash - reserved - spec.limits_mxn.cash_reserve * k)
   // Menos de media posición no vale la pena: la comisión pesaría demasiado.
   if (budget < (lim.position * k) / 2) return { blocked: 'No queda dinero suficiente para otra posición.' }
   return { budget }

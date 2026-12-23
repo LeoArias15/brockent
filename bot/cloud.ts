@@ -3,7 +3,7 @@ import { tick } from './engine.ts'
 import { OrderError, parseOrder, placeOrder, type OrderDone } from './orders.ts'
 import { sources as live } from './sources/index.ts'
 import type { Sources } from './engine.ts'
-import { tradeText, Telegram, type Actions } from './telegram.ts'
+import { tradeReply, Telegram, type Actions } from './telegram.ts'
 
 /** Lo mínimo que se usa de la librería `postgres`. */
 type Sql = {
@@ -129,7 +129,7 @@ export function createHandler(sql: Sql, background: (p: Promise<unknown>) => voi
       try {
         const o = parseOrder(body)
         const r = await order(o)
-        if (r.done.trade) background((async () => { await telegramOf(await secrets())?.send({ text: tradeText(r.done.trade!, r.state.portfolios[0]) }) })().catch((e) => console.error(e instanceof Error ? e.message : e)))
+        if (r.done.trade) background((async () => { await telegramOf(await secrets())?.send(tradeReply(r.done.trade!, r.state.portfolios[0])) })().catch((e) => console.error(e instanceof Error ? e.message : e)))
         return json({ ...r.done, state: r.state, snapshot: r.snapshot })
       } catch (e) {
         if (e instanceof OrderError) return json({ error: e.message }, 400)

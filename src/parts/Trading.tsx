@@ -5,7 +5,7 @@ import type { Instrument, PendingOrder, Position, Snapshot } from '../../shared/
 import { orderCost } from '../../bot/broker.ts'
 import { isOpen } from '../../bot/calendar.ts'
 import { costs } from '../../bot/config.ts'
-import { catalog, MIN_ORDER_MXN } from '../../bot/orders.ts'
+import { catalog, MIN_ORDER_MXN, reservedMXN } from '../../bot/orders.ts'
 import { OTPInput } from '@/components/motion/otp-input'
 import { GlassSlideToConfirm } from '@/components/liquid-glass/glass-slide-to-confirm'
 import { SegmentedControl } from '@/components/ui/segmented-control'
@@ -15,13 +15,14 @@ import { money, money0, pct, price, tone } from '@/lib/format'
 import { link, order, useLinked, type OrderResult } from '@/lib/trading'
 import { cn } from '@/lib/utils'
 import { Mini } from '@/parts/Mini'
+import { PilotChoice } from '@/parts/Pilot'
 import { Sheet } from '@/parts/Sheet'
 
 const field = 'h-12 w-full min-w-0 rounded-xl border bg-background px-3.5 text-base outline-none placeholder:text-muted-foreground focus:border-primary'
 const main = 'press flex h-12 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-primary font-semibold text-primary-foreground disabled:opacity-45'
 
 /** Envía una orden. Si se corta la conexión, el siguiente intento usa el mismo número y no se duplica. */
-function useOrder(onData: (d: BotData) => void) {
+export function useOrder(onData: (d: BotData) => void, hold = 1100) {
   const id = useRef<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -34,7 +35,7 @@ function useOrder(onData: (d: BotData) => void) {
       const r = await order(id.current, o)
       id.current = null
       // Deja ver la palomita antes de cambiar la pantalla.
-      setTimeout(() => { setDone(r); setBusy(false); onData(r.data) }, 1100)
+      setTimeout(() => { setDone(r); setBusy(false); onData(r.data) }, hold)
     } catch (e) { setError((e as Error).message); setBusy(false); throw e }
   }
   /** Al cambiar el monto ya es otra orden. */
@@ -43,7 +44,7 @@ function useOrder(onData: (d: BotData) => void) {
 }
 
 /** Una sola vez por teléfono: el código llega al Telegram de Fabian y nadie más lo recibe. */
-function LinkForm() {
+export function LinkForm() {
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -73,11 +74,13 @@ function Result({ r }: { r: OrderResult }) {
       {t && <>
         <p className="mt-3 text-lg font-semibold">{t.side === 'compra' ? 'Compraste' : 'Vendiste'} {t.name}</p>
         <p className="mt-1 text-sm text-muted-foreground tabular-nums">{t.side === 'compra' ? `Pagaste ${money(t.grossMXN + t.costsMXN)}` : `Recibiste ${money(t.grossMXN - t.costsMXN)}`}, con {money(t.costsMXN)} de comisión.</p>
+        {r.position?.auto && <p className="mt-1 text-sm text-muted-foreground">El piloto automático ya la vigila.</p>}
         {t.pnlMXN !== undefined && <p className={cn('mt-1 font-semibold tabular-nums', tone(t.pnlMXN))}>{t.pnlMXN >= 0 ? 'Ganaste' : 'Perdiste'} {money(Math.abs(t.pnlMXN))} ({pct(t.pnlPct!)})</p>}
       </>}
       {wait && <>
         <p className="mt-3 text-lg font-semibold">Orden en espera</p>
-        <p className="mt-1 text-sm text-muted-foreground">La {wait.side} de {wait.name} se hará cuando su bolsa abra y llegue un precio nuevo. Puedes cancelarla en Inicio.</p>
+        <p className="mt-1 text-sm text-muted-foreground">La {wait.side} de {wait.name} se hará cuando su bolsa abra y llegue un precio nuevo. Te aviso en Telegram. Puedes cancelarla en Inicio.</p>
+        {wait.auto && <p className="mt-1 text-sm text-muted-foreground">El piloto automático empieza en cuanto se compre.</p>}
       </>}
     </div>
   )
@@ -137,6 +140,7 @@ function BuyFlow({ start, onClose, snap, live, cash, now, onData }: { start?: In
   const [inst, setInst] = useState(start)
   const [q, setQ] = useState('')
   const [amount, setAmount] = useState('500')
+  const [auto, setAuto] = useState(false)
   const o = useOrder(onData)
   const watch = (s: string) => snap.watch.find((w) => w.symbol === s)
   const priceOf = (s: string) => live[s] ?? watch(s)?.price
@@ -150,7 +154,7 @@ function BuyFlow({ start, onClose, snap, live, cash, now, onData }: { start?: In
     return (
       <div>
         <h2 className="text-2xl font-bold tracking-tight">Comprar</h2>
-        <p className="mt-1 text-sm text-muted-foreground tabular-nums">Tienes {money(cash)} en efectivo.</p>
+        <p className="mt-1 text-sm text-muted-foreground tabular-nums">Tienes {money(cash)} para comprar.</p>
         <label className="relative mt-4 block"><Search aria-hidden className="absolute top-4 left-3.5 size-4 text-muted-foreground" /><input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar" placeholder="Bitcoin, Walmart, Londres" autoComplete="off" autoCorrect="off" className={cn(field, 'pl-10')} /></label>
         <ul className="mt-2 h-[46dvh] divide-y overflow-y-auto overscroll-contain sm:h-[60dvh]">
           {list.map((c) => {
@@ -201,8 +205,9 @@ function BuyFlow({ start, onClose, snap, live, cash, now, onData }: { start?: In
           {chips.map((c) => <button key={c} type="button" disabled={o.busy} aria-pressed={n === c} onClick={() => set(String(c))} className={cn('press h-10 rounded-full px-4 text-sm font-semibold tabular-nums', n === c ? 'bg-primary text-primary-foreground' : 'bg-muted')}>{money0(c)}</button>)}
           <button type="button" onClick={() => set((Math.floor(cash * 100) / 100).toString())} className="press h-10 rounded-full bg-muted px-4 text-sm font-semibold">Todo</button>
         </div>
-        <p className="text-sm text-muted-foreground">Tienes {money(cash)} en efectivo.{fee > 0 && ` De tu compra, cerca de ${money(fee)} se va en costos.`}{inst.market === 'dex' && ' Si la moneda tiene poco dinero, el costo real puede ser mayor.'}{!isOpen(inst.market, now) && ' Su bolsa está cerrada: la compra esperará a que abra.'}</p>
-        <Slide label={n > 0 ? `Desliza para comprar ${money0(n)}` : 'Desliza para comprar'} disabled={!n || !!bad} onConfirm={() => o.send({ side: 'compra', symbol: inst.symbol, amountMXN: n })} />
+        <p className="text-sm text-muted-foreground">Tienes {money(cash)} para comprar.{fee > 0 && ` De tu compra, cerca de ${money(fee)} se va en costos.`}{inst.market === 'dex' && ' Si la moneda tiene poco dinero, el costo real puede ser mayor.'}{!isOpen(inst.market, now) && ' Su bolsa está cerrada: la compra esperará a que abra.'}</p>
+        <PilotChoice market={inst.market} currency={inst.currency} px={px} average={watch(inst.symbol)?.average} on={auto} disabled={o.busy} onChange={(v) => { setAuto(v); o.edit() }} />
+        <Slide label={n > 0 ? `Desliza para comprar ${money0(n)}` : 'Desliza para comprar'} disabled={!n || !!bad} onConfirm={() => o.send({ side: 'compra', symbol: inst.symbol, amountMXN: n, auto })} />
         {(bad || o.error) && <p role="alert" className="text-sm text-down">{bad || o.error}</p>}
       </>}
       {close}
@@ -216,6 +221,7 @@ export function PendingList({ orders, onData }: { orders: PendingOrder[]; onData
   return (
     <div className="mt-2 border-t pt-4">
       <h3 className="text-sm font-semibold">Órdenes en espera</h3>
+      {orders.some((x) => x.side === 'compra') && <p className="mt-0.5 text-sm text-muted-foreground tabular-nums">{money(reservedMXN({ pending: orders }))} apartados para tus compras.</p>}
       <ul className="divide-y">{orders.map((x) => <PendingRow key={x.id} x={x} linked={linked} onData={onData} />)}</ul>
     </div>
   )
@@ -226,7 +232,7 @@ function PendingRow({ x, linked, onData }: { x: PendingOrder; linked: boolean; o
   return (
     <li className="py-3 text-sm">
       <div className="flex items-center gap-3">
-        <span className="min-w-0 flex-1"><span className="block truncate font-medium">{x.side === 'compra' ? `Comprar ${money(x.amountMXN!)} de ${x.name}` : `Vender ${x.fraction === 1 ? 'todo' : pct(x.fraction!, 0).replace('+', '')} de ${x.name}`}</span><span className="text-muted-foreground">Espera a que abra {marketName[x.market]}</span></span>
+        <span className="min-w-0 flex-1"><span className="block truncate font-medium">{x.side === 'compra' ? `Comprar ${money(x.amountMXN!)} de ${x.name}` : `Vender ${x.fraction === 1 ? 'todo' : pct(x.fraction!, 0).replace('+', '')} de ${x.name}`}</span><span className="text-muted-foreground">Espera a que abra {marketName[x.market]}{x.auto && ' · piloto automático'}</span></span>
         {o.busy ? <ThinkingOrb state="working" size={20} /> : linked && <button type="button" onClick={() => { o.send({ side: 'cancelar', orderId: x.id }).catch(() => {}) }} className="press h-9 rounded-full bg-muted px-4 font-semibold text-primary">Cancelar</button>}
       </div>
       {o.error && <p role="alert" className="mt-2 text-down">{o.error}</p>}

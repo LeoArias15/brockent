@@ -1,3 +1,4 @@
+import { reservedMXN } from '../bot/orders.ts'
 import { ChartNoAxesCombined, House, Radar, Send } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
@@ -74,7 +75,7 @@ export function App() {
         )}
       </main>
 
-      {w && snap && <BuySheet buying={buying} onClose={() => setBuying(null)} snap={snap} live={live} cash={w.p.cash} now={now} onData={save} />}
+      {w && snap && <BuySheet buying={buying} onClose={() => setBuying(null)} snap={snap} live={live} cash={Math.max(0, w.p.cash - reservedMXN(data!.state))} now={now} onData={save} />}
 
       <footer className="mt-8 px-1 text-xs text-muted-foreground">Dinero ficticio con precios reales; los de las bolsas pueden traer hasta 20 minutos de retraso. No es asesoría financiera.</footer>
 

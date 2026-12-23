@@ -2,13 +2,14 @@ import type { Bar, BotState, Instrument, Market, NewsItem, Portfolio, Signal, Sn
 import { buy, equityOf, newPortfolio, rate, recordEquity, room, sell, type Fx } from './broker.ts'
 import { dailyBarClosed, isOpen, marketStatuses } from './calendar.ts'
 import { crypto, cryptoNames, memecoins, spec, stocks } from './config.ts'
-import { runPending } from './orders.ts'
+import { pilotKind, pilotTrail } from './autopilot.ts'
+import { reservedMXN, rest, runPending } from './orders.ts'
 import type { Ticker } from './sources/binance.ts'
 import type { DexPair } from './sources/dex.ts'
 import type { YahooChart } from './sources/yahoo.ts'
 import {
   BREAKOUT_COOLDOWN_MS, BREAKOUT_MIN_BARS, MEME_COOLDOWN_MS, MOMENTUM_COOLDOWN_MS, breakoutEnter, breakoutExit, breakoutInd, breakoutSignal, lastMonthCheck, memeExit, memeSignal,
-  momentumExit, momentumSignal,  trendExit, trendInd, trendSignal,
+  momentumExit, momentumSignal, trendExit, trendInd, trendSignal,
 } from './strategies.ts'
 
 const DAY = 86_400_000
@@ -43,6 +44,8 @@ interface Quote {
 export interface TickResult { state: BotState; snapshot: Snapshot; trades: { portfolio: string; trade: Trade }[]; notes: string[] }
 
 const spark = (bars: Bar[], n = 60) => bars.slice(-n).map((b) => +b.c.toPrecision(6))
+/** Último promedio de cierres, o null si falta historia. */
+const lastAverage = (v: number[]) => (Number.isFinite(v.at(-1)) ? v.at(-1)! : null)
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 export async function tick(prevState: BotState | null, prev: Snapshot | null, src: Sources, now = Date.now()): Promise<TickResult> {
@@ -82,7 +85,7 @@ export async function tick(prevState: BotState | null, prev: Snapshot | null, sr
   // 2. Acciones: solo se descargan si su bolsa está abierta o acaba de cerrar
   const need = stocks.filter((s) => {
     const p = prevItem.get(s.symbol)
-    return !p || !p.signals.some((g) => g.strategy === 'impulso_mensual') || isOpen(s.market, now) || isOpen(s.market, p.checkedAt) || isOpen(s.market, p.checkedAt - 25 * 60_000) || now - p.checkedAt > 4 * DAY
+    return !p || p.average === undefined || !p.signals.some((g) => g.strategy === 'impulso_mensual') || isOpen(s.market, now) || isOpen(s.market, p.checkedAt) || isOpen(s.market, p.checkedAt - 25 * 60_000) || now - p.checkedAt > 4 * DAY
   })
   const charts = await src.pool(need, 4, (s) => src.chart(s.symbol, '2y', s.market))
   const failed: string[] = []
@@ -93,7 +96,7 @@ export async function tick(prevState: BotState | null, prev: Snapshot | null, sr
     const daily = c.bars.filter((b) => dailyBarClosed(s.market, b.t, now))
     const base = daily.length && c.bars.length > daily.length ? daily.at(-1)!.c : daily.at(-2)?.c
     put(s, {
-      price: c.price, priceAt: c.priceAt, change1d: base ? c.price / base - 1 : null, spark: spark(daily), signals: [momentumSignal(daily)],
+      price: c.price, priceAt: c.priceAt, change1d: base ? c.price / base - 1 : null, spark: spark(daily), average: lastAverage(trendInd(daily).sma200), signals: [momentumSignal(daily)],
     }, { tradable: isOpen(s.market, now) && now - c.priceAt < FRESH_MS, daily, splits: c.splits })
   })
   if (failed.length) errors.push(`Sin precio nuevo de ${failed.slice(0, 3).join(', ')}${failed.length > 3 ? ` y ${failed.length - 3} más` : ''}.`)
@@ -113,7 +116,7 @@ export async function tick(prevState: BotState | null, prev: Snapshot | null, sr
         src.closedBars(inst.symbol, '1d', 400, now),
       ])
       const signals = [...(trendToo ? [trendSignal(daily)] : []), lateBreakout(hourly, lastTick, t.price)]
-      put(inst, { price: t.price, priceAt: t.at, change1d: t.change24h, spark: spark(daily), signals }, { tradable: true, hourly, daily: trendToo ? daily : undefined })
+      put(inst, { price: t.price, priceAt: t.at, change1d: t.change24h, spark: spark(daily), ...(trendToo ? { average: lastAverage(trendInd(daily).sma50) } : {}), signals }, { tradable: true, hourly, daily: trendToo ? daily : undefined })
     } else {
       const [daily, recent] = await Promise.all([src.closedBars(inst.symbol, '1d', 60, now), src.closedBars(inst.symbol, '5m', 900, now)])
       const prior = daily.slice(-21, -1)
@@ -131,7 +134,7 @@ export async function tick(prevState: BotState | null, prev: Snapshot | null, sr
   const mxn = t24.get('USDTMXN')
   if (mxn) {
     const daily = await src.closedBars('USDTMXN', '1d', 60, now).catch(() => [] as Bar[])
-    put({ symbol: 'USDTMXN', name: cryptoNames.USDTMXN, market: 'fx', currency: 'MXN' }, { price: mxn.price, priceAt: mxn.at, change1d: mxn.change24h, spark: spark(daily), signals: [] }, { tradable: false })
+    put({ symbol: 'USDTMXN', name: cryptoNames.USDTMXN, market: 'fx', currency: 'MXN' }, { price: mxn.price, priceAt: mxn.at, change1d: mxn.change24h, spark: spark(daily), signals: [] }, { tradable: true })
   }
 
   // 4. Memecoins poco conocidas, fuera de Binance
@@ -172,6 +175,7 @@ export async function tick(prevState: BotState | null, prev: Snapshot | null, sr
       if (!q) continue
       for (const s of q.splits ?? []) if (s.t > pos.openedAt && s.t > pos.lastPriceAt && s.t <= now && s.ratio > 0) {
         pos.qty *= s.ratio; pos.entryPrice /= s.ratio; pos.peak /= s.ratio
+        if (pos.auto) pos.auto.peak /= s.ratio
       }
       const price = q.item.price
       pos.lastPrice = price; pos.lastPriceAt = q.item.priceAt
@@ -196,6 +200,27 @@ export async function tick(prevState: BotState | null, prev: Snapshot | null, sr
         if (out) exit('Cayó 10% desde su punto más alto.', BREAKOUT_COOLDOWN_MS)
       } else if (pos.strategy === 'manual') {
         pos.peak = Math.max(pos.peak, price)
+        if (!pos.auto) continue
+        const auto = pos.auto, kind = pilotKind(pos.market)
+        // Piloto automático: mismas reglas que las compras del bot, contando desde que se activó.
+        const out = (reason: string, fraction?: number) => { exit(`Piloto automático: ${reason}`, 0, fraction); if (!fraction) rest(p, pos, now) }
+        if (kind === 'promedio') {
+          const i = q.daily?.length ? lastMonthCheck(q.daily) : -1
+          if (i > 0 && q.daily![i].t > auto.since && momentumExit(q.daily!, trendInd(q.daily!), i)) out('en la revisión mensual quedó debajo de su promedio de 200 días.')
+          continue
+        }
+        const seen = (kind === 'memecoin' ? q.recent : q.hourly)?.filter((b) => b.t >= auto.since).map((b) => b.c) ?? []
+        if (kind === 'caida') {
+          const trail = pilotTrail(pos.market)
+          let fell = false
+          for (const c of q.hourly ? seen : [price]) { auto.peak = Math.max(auto.peak, c); if (c <= trail * auto.peak) fell = true }
+          if (fell) out(`cayó ${Math.round((1 - trail) * 100)}% desde su punto más alto.`)
+          continue
+        }
+        auto.peak = Math.max(auto.peak, price, ...seen)
+        if (pos.dex && pos.dex.liquidityUsd < DEX_EXIT_LIQUIDITY) { out('se quedó casi sin liquidez.'); continue }
+        const e = memeExit({ price, entry: pos.entryPrice, peak: auto.peak, heldMs: now - auto.since, halfSold: pos.halfSold })
+        if (e) out(e.reason.charAt(0).toLowerCase() + e.reason.slice(1), e.part === 'mitad' ? 0.5 : undefined)
       } else if (pos.strategy === 'salto_memecoin') {
         for (const b of q.recent ?? []) if (b.t >= pos.openedAt) pos.peak = Math.max(pos.peak, b.c)
         pos.peak = Math.max(pos.peak, price)
@@ -223,7 +248,7 @@ export async function tick(prevState: BotState | null, prev: Snapshot | null, sr
       if ((p.cooldowns[`${it.symbol}:${s.strategy}`] ?? 0) > now) { block('La vendió hace poco; espera antes de volver a comprar.'); continue }
       const bad = alertFor(it.symbol)
       if (bad) { block(`Frenada por una noticia de ${bad.source}.`); continue }
-      const r = room(p, it.market, it.symbol)
+      const r = room(p, it.market, it.symbol, p === state.portfolios[0] ? reservedMXN(state) : 0)
       if ('blocked' in r) { block(r.blocked); continue }
       try {
         trade(buy(p, {

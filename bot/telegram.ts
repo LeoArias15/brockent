@@ -1,4 +1,5 @@
-import type { BotState, OrderRequest, Portfolio, Snapshot, Trade } from '../shared/types.ts'
+import type { BotState, OrderRequest, Portfolio, Position, Snapshot, Trade } from '../shared/types.ts'
+import { pilotRule, sellLevels } from './autopilot.ts'
 import { equityOf } from './broker.ts'
 import { findByName, mine, OrderError, type OrderDone } from './orders.ts'
 import { MIN_AGE_DAYS, MIN_LIQUIDITY, passesFilters, search, type DexPair } from './sources/dex.ts'
@@ -29,6 +30,7 @@ export interface Actions {
 export const menu = (paused: boolean): Button[][] => [
   [{ text: '💼 Mi cartera', callback_data: 'cartera' }, { text: '📈 Resultados', callback_data: 'ganancias' }],
   [{ text: '🛒 Comprar', callback_data: 'comprar' }, { text: '💸 Vender', callback_data: 'vender' }],
+  [{ text: '🤖 Piloto automático', callback_data: 'piloto' }],
   [{ text: '🧾 Movimientos', callback_data: 'movimientos' }, { text: '🕒 Mercados', callback_data: 'mercados' }],
   [{ text: '🔎 Revisar moneda', callback_data: 'revisar' }, { text: '☀️ Resumen', callback_data: 'resumen' }],
   [paused ? { text: '▶️ Reanudar compras', callback_data: 'reanudar' } : { text: '⏸ Pausar compras', callback_data: 'pausar' }],
@@ -45,7 +47,7 @@ export function tradeText(t: Trade, p: Portfolio): string {
 
 export function walletText(s: BotState): string {
   const p = mainOf(s), v = equityOf(p)
-  const rows = p.positions.map((x) => `• <b>${esc(x.name)}</b>: ${money(x.valueMXN)} (${pct(x.valueMXN / x.costMXN - 1)})`)
+  const rows = p.positions.map((x) => `• <b>${esc(x.name)}</b>: ${money(x.valueMXN)} (${pct(x.valueMXN / x.costMXN - 1)})${x.auto ? ' 🤖' : ''}`)
   return [`💼 <b>${money(v)}</b> (${pct(v / p.initialCash - 1)})`, `Efectivo: ${money(p.cash)}`, '', ...(rows.length ? rows : ['Todavía no hay nada comprado.']), '', 'Dinero ficticio.'].join('\n')
 }
 
@@ -98,17 +100,39 @@ export function summaryText(s: BotState, snap: Snapshot): string {
 const back = [{ text: '⬅️ Menú', callback_data: 'menu' }]
 const chunk = <T,>(xs: T[], n: number): T[][] => Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, i * n + n))
 
+/** Precio con cifras útiles, desde fracciones de centavo hasta miles. */
+const price = (x: number, ccy: string) => `${x >= 1 ? x.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : x.toPrecision(4)} ${ccy === 'USDT' ? 'USD' : ccy}`
+const pilotButton = (x: Position): Button[] => [x.auto ? { text: '⏹ Quitar piloto automático', callback_data: `p:${x.id}:0` } : { text: '🤖 Activar piloto automático', callback_data: `p:${x.id}:1` }]
+
+/** Estado del piloto automático de una compra y los precios en que vendería. */
+export function pilotReply(x: Position, snap: Snapshot): Reply {
+  const l = sellLevels(x.auto ? x : { ...x, auto: { since: snap.updatedAt, peak: x.lastPrice } }, snap.watch.find((w) => w.symbol === x.symbol)?.average)
+  const lines = [`🤖 <b>${esc(x.name)}</b>: piloto automático ${x.auto ? 'activado' : 'apagado'}`, '', esc(pilotRule(x.market)), '', `Precio ahora: ${price(x.lastPrice, x.currency)}`]
+  if (l.half) lines.push(`Vende la mitad si sube a: <b>${price(l.half, x.currency)}</b>`)
+  if (l.stop) lines.push(`${l.monthly ? 'Vende si en la revisión está debajo de' : 'Vende todo si baja a'}: <b>${price(l.stop, x.currency)}</b>`)
+  if (l.until && x.auto) lines.push(`Vende lo que quede el ${when(l.until)}`)
+  if (l.monthly && l.stop && x.lastPrice < l.stop) lines.push('', 'Hoy ya está debajo de ese precio. Si sigue así en la próxima revisión, la venderá.')
+  return { text: lines.join('\n'), keyboard: [pilotButton(x), [{ text: '⬅️ Piloto automático', callback_data: 'piloto' }, ...back]] }
+}
+
+/** El aviso de un movimiento. Una compra de Fabian trae el botón para que el bot la vigile. */
+export function tradeReply(t: Trade, p: Portfolio): Reply {
+  const pos = t.side === 'compra' && t.strategy === 'manual' ? p.positions.find((x) => x.symbol === t.symbol && x.strategy === 'manual') : undefined
+  return { text: `${tradeText(t, p)}${pos?.auto ? '\n🤖 El piloto automático ya la vigila.' : ''}`, ...(pos ? { keyboard: [pilotButton(pos)] } : {}) }
+}
+
 /** Compras y ventas manuales. Devuelve null si el mensaje no trata de eso. */
-async function trading(input: string, id: string, state: BotState, act: Actions | undefined): Promise<Reply | null> {
+async function trading(input: string, id: string, state: BotState, snap: Snapshot, act: Actions | undefined): Promise<Reply | null> {
   const text = input.trim(), cmd = text.replace(/^\//, '').toLowerCase()
-  const isOurs = /^(comprar|vender|vincular|desvincular|start vincular)\b/.test(cmd) || /^[cv]:/.test(text)
+  const isOurs = /^(comprar|vender|piloto|vincular|desvincular|start vincular)\b/.test(cmd) || /^[cvp]:/.test(text)
   if (!isOurs) return null
   if (!act) return { text: 'Esto solo funciona en la versión de la nube.', keyboard: menu(state.paused) }
   const p = mainOf(state)
   const done = async (o: OrderRequest): Promise<Reply> => {
     try {
       const r = await act.order(o)
-      if (r.trade) return { text: tradeText(r.trade, p).replace(/\nCartera ficticia:.*$/, ''), keyboard: menu(state.paused) }
+      if (r.trade) return { text: tradeText(r.trade, p).replace(/\nCartera ficticia:.*$/, ''), keyboard: [...(r.position ? [pilotButton(r.position)] : []), ...menu(state.paused)] }
+      if (r.position) return pilotReply(r.position, snap)
       return { text: `⏳ La bolsa está cerrada o su precio no es reciente. ${o.side === 'compra' ? 'Compro' : 'Vendo'} <b>${esc(r.pending!.name)}</b> en cuanto se pueda. La puedes cancelar en la página.`, keyboard: menu(state.paused) }
     } catch (e) {
       if (!(e instanceof OrderError)) throw e
@@ -140,7 +164,19 @@ async function trading(input: string, id: string, state: BotState, act: Actions 
     const pos = p.positions.find((x) => x.id === v[1])
     if (!pos) return { text: 'Esa compra ya no está en la cartera.', keyboard: menu(state.paused) }
     if (v[2]) return done({ id, side: 'venta', positionId: pos.id, fraction: Math.min(100, Math.max(1, +v[2])) / 100 })
-    return { text: `<b>${esc(pos.name)}</b> vale ${money(pos.valueMXN)} (${pct(pos.valueMXN / pos.costMXN - 1)}). Al tocar, la venta se hace.`, keyboard: [[25, 50, 100].map((n) => ({ text: n === 100 ? 'Vender todo' : `Vender ${n}%`, callback_data: `v:${pos.id}:${n}` })), back] }
+    return { text: `<b>${esc(pos.name)}</b> vale ${money(pos.valueMXN)} (${pct(pos.valueMXN / pos.costMXN - 1)}). Al tocar, la venta se hace.`, keyboard: [[25, 50, 100].map((n) => ({ text: n === 100 ? 'Vender todo' : `Vender ${n}%`, callback_data: `v:${pos.id}:${n}` })), ...(pos.strategy === 'manual' ? [pilotButton(pos)] : []), back] }
+  }
+  if (cmd === 'piloto') {
+    const own = p.positions.filter((x) => x.strategy === 'manual')
+    if (!own.length) return { text: '🤖 Con el piloto automático, el bot vigila y vende una compra tuya con sus reglas. Ahora no tienes compras tuyas.', keyboard: menu(state.paused) }
+    return { text: '🤖 <b>Piloto automático</b>\n\nEl bot vigila y vende por ti las compras que elijas. Toca una para ver cuándo la vendería.', keyboard: [...own.slice(0, 20).map((x) => [{ text: `${x.auto ? '✅' : '⚪️'} ${x.name} · ${money(x.valueMXN)}`, callback_data: `p:${x.id}` }]), back] }
+  }
+  const a = /^p:([\w-]+)(?::([01]))?$/.exec(text)
+  if (a) {
+    const pos = p.positions.find((x) => x.id === a[1])
+    if (!pos) return { text: 'Esa compra ya no está en la cartera.', keyboard: menu(state.paused) }
+    if (a[2]) return done({ id, side: 'piloto', positionId: pos.id, on: a[2] === '1' })
+    return pilotReply(pos, snap)
   }
   const w = /^comprar\s+(.+?)\s+\$?([\d,]+(?:\.\d+)?)(?:\s*(?:pesos|mxn))?$/.exec(cmd)
   if (w) {
@@ -153,7 +189,7 @@ async function trading(input: string, id: string, state: BotState, act: Actions 
 
 /** Responde un botón o mensaje. Puede cambiar `state.paused`. */
 export async function answer(input: string, state: BotState, snap: Snapshot, find = search, act?: Actions, id = ''): Promise<Reply> {
-  const order = await trading(input, id, state, act)
+  const order = await trading(input, id, state, snap, act)
   if (order) return order
   const cmd = input.trim().replace(/^\//, '').replace(/@\w+$/, '').toLowerCase()
   const r = (text: string): Reply => ({ text, keyboard: menu(state.paused) })
@@ -204,7 +240,7 @@ export class Telegram {
 
   async notify(state: BotState, trades: { portfolio: string; trade: Trade }[]) {
     const p = mainOf(state)
-    for (const { portfolio, trade } of trades) if (portfolio === p.id) await this.send({ text: tradeText(trade, p) })
+    for (const { portfolio, trade } of trades) if (portfolio === p.id) await this.send(tradeReply(trade, p))
   }
 
   /** A partir de las 20:00 de CDMX, una vez al día. */
@@ -250,7 +286,7 @@ export class Telegram {
   setCommands() {
     return this.api('setMyCommands', { commands: [
       { command: 'menu', description: 'Ver el menú' }, { command: 'cartera', description: 'Mi cartera' }, { command: 'ganancias', description: 'Resultados' },
-      { command: 'comprar', description: 'Comprar' }, { command: 'vender', description: 'Vender' },
+      { command: 'comprar', description: 'Comprar' }, { command: 'vender', description: 'Vender' }, { command: 'piloto', description: 'Piloto automático' },
       { command: 'movimientos', description: 'Últimos movimientos' }, { command: 'mercados', description: 'Mercados abiertos' },
     ] })
   }

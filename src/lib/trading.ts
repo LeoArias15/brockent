@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import type { OrderRequest, PendingOrder, Trade } from '../../shared/types.ts'
+import type { OrderRequest, PendingOrder, Position, Trade } from '../../shared/types.ts'
 import { CLOUD, type BotData } from '@/lib/data'
 
 const KEY = 'brockent:permiso'
@@ -26,10 +26,10 @@ async function post(path: string, body: unknown): Promise<any> {
 
 export const link = async (code: string) => write((await post('link', { code })).token)
 
-export interface OrderResult { trade?: Trade; pending?: PendingOrder; data: BotData }
+export interface OrderResult { trade?: Trade; pending?: PendingOrder; position?: Position; data: BotData }
 type Draft = OrderRequest extends infer O ? (O extends { id: string } ? Omit<O, 'id'> : never) : never
 
 export async function order(id: string, o: Draft): Promise<OrderResult> {
-  const { state, snapshot, trade, pending } = await post('order', { ...o, id })
-  return { trade, pending, data: { state, snapshot } }
+  const { state, snapshot, trade, pending, position } = await post('order', { ...o, id })
+  return { trade, pending, position, data: { state, snapshot } }
 }

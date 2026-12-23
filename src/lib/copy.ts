@@ -15,7 +15,7 @@ export const strategyCopy: Record<StrategyId, { name: string; buys: string; sell
     name: 'Salto de memecoin', buys: 'Compra una memecoin que sube entre 20% y 60% en un día con el triple de volumen normal.',
     sells: 'Vende la mitad si duplica su precio, todo si cae 25% desde su punto más alto, y siempre a las 72 horas.',
   },
-  manual: { name: 'Compra tuya', buys: 'La pediste tú.', sells: 'Tú decides cuándo. El bot sigue su precio, pero no la vende.' },
+  manual: { name: 'Compra tuya', buys: 'La pediste tú.', sells: 'Solo tú la vendes. Activa el piloto automático para que el bot la venda con su regla.' },
 }
 export const marketName: Record<Market, string> = {
   MX: 'México', US: 'Estados Unidos', UK: 'Londres', AE: 'Dubái', crypto: 'Cripto', memecoins: 'Memecoin', dex: 'Memecoin fuera de Binance', fx: 'Tipo de cambio',

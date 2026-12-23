@@ -34,6 +34,8 @@ export interface Position {
   /** Valor de mercado en MXN, sin descontar la comisión de salida. */
   valueMXN: number
   reason: string
+  /** Piloto automático de una compra de Fabian: desde cuándo, y el precio más alto desde entonces. */
+  auto?: { since: number; peak: number }
   /** Solo para monedas fuera de Binance. */
   dex?: { chain: string; pair: string; url: string; liquidityUsd: number }
 }
@@ -64,14 +66,16 @@ export interface Trade {
 }
 
 export type OrderRequest =
-  | { id: string; side: 'compra'; symbol: string; amountMXN: number }
+  | { id: string; side: 'compra'; symbol: string; amountMXN: number; auto?: boolean }
   | { id: string; side: 'venta'; positionId: string; fraction: number }
   | { id: string; side: 'cancelar'; orderId: string }
+  /** Enciende o apaga el piloto automático de una compra de Fabian. */
+  | { id: string; side: 'piloto'; positionId: string; on: boolean }
 
 /** Orden manual que espera a que abra su bolsa. */
 export interface PendingOrder {
   id: string; side: 'compra' | 'venta'; symbol: string; name: string; market: Market; createdAt: number
-  amountMXN?: number; positionId?: string; fraction?: number
+  amountMXN?: number; positionId?: string; fraction?: number; auto?: boolean
 }
 
 export interface Portfolio {
@@ -111,6 +115,8 @@ export interface WatchItem extends Instrument {
   /** Última vez que se descargaron sus precios. */
   checkedAt: number
   spark: number[]
+  /** El promedio que decide su venta: 200 días en acciones, 50 en Bitcoin y Ethereum. null si le falta historia. */
+  average?: number | null
   signals: Signal[]
   /** Por qué no se compró aunque la señal estuviera activa. */
   blocked?: string

@@ -1,6 +1,6 @@
 # Brockent
 
-Bot que compra y vende con una cartera **ficticia** de 10,000 pesos y precios reales: 40 acciones de México, Estados Unidos, Londres y Dubái, criptomonedas, memecoins y dólar/peso. No maneja dinero real y no es asesoría financiera.
+Bot que compra y vende con una cartera **ficticia** de 10,000 pesos y precios reales: 40 acciones de México, Estados Unidos, Londres y Dubái, criptomonedas, memecoins y dólar/peso. Las compras manuales se pueden dejar en piloto automático (`bot/autopilot.ts`) para que el bot las venda con sus reglas. No maneja dinero real y no es asesoría financiera.
 
 - `bot/`: motor, reglas, fuentes de precios y Telegram. Las mismas reglas corren en vivo y en las pruebas con precios pasados.
 - `config/estrategias-v1.json`: qué vigila, costos y límites.

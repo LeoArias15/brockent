@@ -14,6 +14,7 @@ import { EquityChart } from '@/parts/EquityChart'
 import { Days } from '@/parts/Days'
 import { Mini } from '@/parts/Mini'
 import { Sheet } from '@/parts/Sheet'
+import { PilotBox } from '@/parts/Pilot'
 import { SellPlan } from '@/parts/SellPlan'
 import { PendingList, SellBox } from '@/parts/Trading'
 import { mine } from '../../bot/orders.ts'
@@ -83,7 +84,7 @@ export function Home({ w, snap, now, pending, onData, onBuy }: { w: Wallet; snap
                 <li key={x.id}>
                   <button type="button" onClick={() => setOpen(x)} className="group flex w-full items-center gap-3 rounded-lg py-3.5 text-left">
                     <Tile bucket={x.bucket} />
-                    <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{x.name}</span><span className="block truncate text-sm text-muted-foreground">{marketName[x.market]}</span></span>
+                    <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{x.name}</span><span className="block truncate text-sm text-muted-foreground">{marketName[x.market]}{x.strategy === 'manual' && (x.auto ? ' · piloto automático' : ' · tuya')}</span></span>
                     <Mini data={s} className="sm:w-24" />
                     <span className="text-right"><span className="block font-semibold tabular-nums">{money(x.valueMXN)}</span><span className={cn('block text-sm font-medium tabular-nums', tone(g))}>{pct(g)}</span></span>
                     <ChevronRight aria-hidden className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
@@ -139,13 +140,14 @@ function Detail({ x, held, snap, pending, onData, onClose }: { x: Position; held
       <p className="mt-4 text-4xl font-bold tracking-tight tabular-nums">{money(x.valueMXN)}</p>
       <div className="mt-2 flex items-center gap-2 text-sm"><Delta value={g / x.costMXN}>{pct(g / x.costMXN)}</Delta><span className={cn('font-semibold tabular-nums', tone(g / x.costMXN))}>{signed(g)}</span></div>
       <SellBox x={x} held={held} snap={snap} waiting={pending.some((o) => o.positionId === x.id)} onData={onData} />
+      {held && x.strategy === 'manual' && <PilotBox x={x} snap={snap} onData={onData} />}
       <dl className="mt-6 divide-y border-y text-sm">
         {rows.map(([k, v]) => <div key={k} className="flex justify-between gap-4 py-2.5"><dt className="text-muted-foreground">{k}</dt><dd className="font-medium tabular-nums">{v}</dd></div>)}
       </dl>
       <h3 className="mt-6 text-sm font-semibold">{x.strategy === 'manual' ? 'Quién la compró' : 'Por qué la compró'}</h3>
       <p className="mt-1 text-sm text-muted-foreground">{x.strategy === 'manual' ? 'La compraste tú.' : x.reason}</p>
-      <h3 className="mt-5 text-sm font-semibold">Cuándo se vende</h3>
-      <SellPlan x={x} />
+      {x.strategy !== 'manual' && <h3 className="mt-5 text-sm font-semibold">Cuándo se vende</h3>}
+      {x.strategy !== 'manual' && <SellPlan x={x} average={snap.watch.find((q) => q.symbol === x.symbol)?.average} />}
       {x.dex && /^https:\/\/dexscreener\.com\//.test(x.dex.url) && <a href={x.dex.url} target="_blank" rel="noreferrer" className="mt-5 text-sm font-semibold text-primary underline-offset-4 hover:underline">Ver su gráfica en DEX Screener</a>}
       <button type="button" onClick={onClose} className="press mt-8 h-11 shrink-0 rounded-xl bg-muted font-semibold">Cerrar</button>
     </div>
