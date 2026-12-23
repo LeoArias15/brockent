@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
 export const estilos = [
-  { id: 'esmeralda', name: 'Oscuro esmeralda', note: 'Sobrio, con acento verde', dark: true, bar: '#08110e' },
+  { id: 'navy', name: 'Azul marino', note: 'Azules con ámbar', dark: true, bar: '#08101f' },
   { id: 'claro', name: 'Claro y limpio', note: 'Blanco con acento azul', dark: false, bar: '#f2f4f8' },
   { id: 'neon', name: 'Cripto neón', note: 'Morado y cian', dark: true, bar: '#0b0818' },
   { id: 'dorado', name: 'Negro y dorado', note: 'Negro con acento oro', dark: true, bar: '#0a0a0a' },
@@ -10,7 +10,7 @@ export type Estilo = (typeof estilos)[number]['id']
 
 /** index.html aplica el estilo guardado antes de pintar; aquí solo se cambia. */
 export function useEstilo() {
-  const [id, setId] = useState<Estilo>(() => estilos.find((e) => e.id === document.documentElement.dataset.estilo)?.id ?? 'esmeralda')
+  const [id, setId] = useState<Estilo>(() => estilos.find((e) => e.id === document.documentElement.dataset.estilo)?.id ?? 'navy')
   const current = estilos.find((e) => e.id === id)!
   useEffect(() => {
     const root = document.documentElement

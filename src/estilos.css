@@ -1,5 +1,6 @@
 /*
  * Los estilos de la página. Para cambiar un color se edita aquí y en ningún otro lado.
+ * --primary es el color principal y --accent el que contrasta. Verde y rojo son solo para ganancia y pérdida.
  * Un estilo nuevo necesita su bloque aquí y una línea en src/lib/theme.tsx.
  */
 :root {
@@ -10,21 +11,22 @@
   --meme: #a874f0;
 }
 
-:root, [data-estilo="esmeralda"] {
-  --background: #08110e;
-  --card: #0f1a16;
-  --muted: #18261f;
-  --foreground: #ecf5f0;
-  --muted-foreground: #98ada2;
-  --border: #1e2f27;
-  --border-strong: #33493f;
-  --primary: #34d399;
-  --primary-foreground: #04130d;
-  --line: #34d399;
-  --up: #4fd98a;
-  --down: #ff8480;
-  --warning: #f0b64a;
-  --cash: #5d7268;
+:root, [data-estilo="navy"] {
+  --background: #08101f;
+  --card: #0f1a33;
+  --muted: #1a2849;
+  --foreground: #eef3ff;
+  --muted-foreground: #9fb0d3;
+  --border: #1e2d52;
+  --border-strong: #364b7c;
+  --primary: #6aa5ff;
+  --primary-foreground: #06122b;
+  --line: #6aa5ff;
+  --accent: #ffbe3d;
+  --up: #45d58a;
+  --down: #ff827e;
+  --warning: #ffbe3d;
+  --cash: #5f7299;
 }
 
 [data-estilo="claro"] {
@@ -38,6 +40,7 @@
   --primary: #1d4ed8;
   --primary-foreground: #ffffff;
   --line: #1d4ed8;
+  --accent: #b45309;
   --up: #08703a;
   --down: #bd2a2b;
   --warning: #8a5a00;
@@ -58,6 +61,7 @@
   --primary: #b18cff;
   --primary-foreground: #150a30;
   --line: #3fe0f0;
+  --accent: #3fe0f0;
   --up: #3ee6a0;
   --down: #ff7f9f;
   --warning: #ffc45c;
@@ -75,6 +79,7 @@
   --primary: #e0b34c;
   --primary-foreground: #1a1303;
   --line: #e0b34c;
+  --accent: #f6f2ea;
   --up: #45cf86;
   --down: #ff8480;
   --warning: #f0a24a;

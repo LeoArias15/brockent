@@ -96,7 +96,7 @@ function Pips({ checks }: { checks: { ok: boolean }[] }) {
   const n = checks.filter((c) => c.ok).length
   return (
     <span role="img" aria-label={`${n} de ${checks.length} condiciones`} className="flex shrink-0 gap-1">
-      {checks.map((c, i) => <span key={i} className={cn('h-4 w-1.5 rounded-full', i < n ? 'bg-primary' : 'bg-border-strong')} />)}
+      {checks.map((c, i) => <span key={i} className={cn('h-4 w-1.5 rounded-full', i >= n ? 'bg-border-strong' : n === checks.length ? 'bg-accent' : 'bg-primary')} />)}
     </span>
   )
 }

@@ -55,8 +55,8 @@ export function WorldDay({ now }: { now: number }) {
               </div>
             )
           })}
-          <div className="pointer-events-none absolute -inset-y-1 w-0.5 -translate-x-1/2 rounded-full bg-foreground ring-2 ring-card" style={{ left: at(minute) }}>
-            <span className={cn('absolute -bottom-6 rounded-md bg-foreground px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-background', minute < 90 ? 'left-0' : minute > 1350 ? 'right-0' : '-translate-x-1/2')}>{clock(now)}</span>
+          <div className="pointer-events-none absolute -inset-y-1 w-0.5 -translate-x-1/2 rounded-full bg-accent ring-2 ring-card" style={{ left: at(minute) }}>
+            <span className={cn('absolute -bottom-6 rounded-md bg-accent px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-background', minute < 90 ? 'left-0' : minute > 1350 ? 'right-0' : '-translate-x-1/2')}>{clock(now)}</span>
           </div>
         </div>
         <div />

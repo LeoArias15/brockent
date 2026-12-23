@@ -4,10 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="description" content="Cartera ficticia operada por un bot en bolsas de cuatro países, criptomonedas y memecoins." />
-    <meta name="theme-color" content="#08110e" />
+    <meta name="theme-color" content="#08101f" />
     <script>
       var e; try { e = localStorage.getItem('brockent:estilo') } catch (_) {}
-      e = new URLSearchParams(location.search).get('estilo') || e || 'esmeralda'
+      e = new URLSearchParams(location.search).get('estilo') || e
+      if (!['navy', 'claro', 'neon', 'dorado'].includes(e)) e = 'navy'
       document.documentElement.dataset.estilo = e
       document.documentElement.classList.toggle('dark', e !== 'claro')
     </script>

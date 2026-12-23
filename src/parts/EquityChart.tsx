@@ -23,7 +23,7 @@ export function EquityChart({ points, base, long }: { points: { t: number; v: nu
       <EvilAreaChart.Grid strokeDasharray="0" stroke="var(--border)" />
       <EvilAreaChart.YAxis domain={[from, to]} ticks={ticks} interval={0} orientation="right" width={62} tick={{ fill: 'var(--muted-foreground)' }} tickFormatter={(v: number) => money0(v)} />
       <EvilAreaChart.XAxis dataKey="t" tick={{ fill: 'var(--muted-foreground)' }} minTickGap={56} tickFormatter={(t: number) => (long ? dayTime(t).split(',')[0] : clock(t))} />
-      <ReferenceLine y={base} stroke="var(--border-strong)" strokeDasharray="4 4" />
+      <ReferenceLine y={base} stroke="var(--accent)" strokeOpacity={0.7} strokeDasharray="4 4" />
       <EvilAreaChart.Tooltip
         labelFormatter={(_, p) => dayTime(p?.[0]?.payload.t)}
         formatter={(v) => <span className="text-sm font-semibold tabular-nums">{money(Number(v))}</span>}

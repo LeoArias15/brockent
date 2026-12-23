@@ -17,6 +17,7 @@
     --color-ring: var(--primary);
     --color-popover: var(--card);
     --color-popover-foreground: var(--foreground);
+    --color-accent: var(--accent);
     --color-up: var(--up);
     --color-down: var(--down);
     --color-stocks: var(--stocks);

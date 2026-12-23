@@ -18,7 +18,7 @@ export function StylePicker({ value, onChange }: { value: Estilo; onChange: (e: 
               <span data-estilo={e.id} aria-hidden className="flex h-16 w-24 shrink-0 flex-col justify-between rounded-xl border bg-background p-2">
                 <span className="h-1.5 w-10 rounded-full bg-foreground" />
                 <svg viewBox="0 0 80 24" className="w-full"><path d="M2 20 20 13l14 5L54 7l10 4L78 3" fill="none" stroke="var(--line)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                <span className="h-1.5 w-6 rounded-full bg-primary" />
+                <span className="h-1.5 w-6 rounded-full bg-accent" />
               </span>
               <span className="min-w-0 flex-1"><span className="block font-semibold">{e.name}</span><span className="block text-sm text-muted-foreground">{e.note}</span></span>
               {value === e.id && <Check aria-hidden className="size-5 text-primary" />}

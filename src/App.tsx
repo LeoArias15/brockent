@@ -88,5 +88,5 @@ function Loading({ failed }: { failed: boolean }) {
 }
 
 const Logo = () => (
-  <svg viewBox="0 0 64 64" aria-hidden className="size-8"><rect width="64" height="64" rx="15" fill="var(--primary)" /><path d="M13 43 26 30l9 8 16-19" fill="none" stroke="var(--primary-foreground)" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" /></svg>
+  <svg viewBox="0 0 64 64" aria-hidden className="size-8"><rect width="64" height="64" rx="15" fill="var(--muted)" /><path d="M13 44 26 31l9 8 14-17" fill="none" stroke="var(--primary)" strokeWidth="6.5" strokeLinecap="round" strokeLinejoin="round" /><circle cx="49" cy="21" r="6.5" fill="var(--accent)" /></svg>
 )
