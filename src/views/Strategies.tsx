@@ -33,7 +33,7 @@ export function Strategies({ big }: { big: Portfolio | undefined }) {
               <p className="text-sm text-muted-foreground">{r.universe}, revisión {r.timeframe}</p>
               <p className="mt-3 text-sm lg:min-h-10">{strategyCopy[r.strategy].buys}</p>
               <dl className="mt-5 grid grid-cols-2 gap-4">
-                <div><dt className="flex items-center gap-1.5 text-sm text-muted-foreground"><span aria-hidden className="h-0.5 w-3 rounded-full bg-(--line)" />Bot</dt><dd className={cn('text-3xl font-bold tracking-tight tabular-nums', tone(r.starts.medianPct))}>{pct(r.starts.medianPct, 0)}</dd></div>
+                <div><dt className="flex items-center gap-1.5 text-sm text-muted-foreground"><span aria-hidden className="h-0.5 w-3 rounded-full bg-primary" />Bot</dt><dd className={cn('text-3xl font-bold tracking-tight tabular-nums', tone(r.starts.medianPct))}>{pct(r.starts.medianPct, 0)}</dd></div>
                 <div><dt className="flex items-center gap-1.5 text-sm text-muted-foreground"><span aria-hidden className="h-0.5 w-3 rounded-full bg-[#8a94a3]" />Mantener</dt><dd className="text-3xl font-bold tracking-tight tabular-nums">{pct(r.starts.medianBenchmarkPct, 0)}</dd></div>
               </dl>
               <p className="mt-1 text-xs text-muted-foreground">Resultado típico de 12 fechas de inicio entre {monthYear(r.holdout.from)} y {monthYear(r.holdout.to)}.</p>

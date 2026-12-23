@@ -1,87 +1,45 @@
 /*
- * Los estilos de la página. Para cambiar un color se edita aquí y en ningún otro lado.
- * --primary es el color principal y --accent el que contrasta. Verde y rojo son solo para ganancia y pérdida.
- * Un estilo nuevo necesita su bloque aquí y una línea en src/lib/theme.tsx.
+ * Colores y letra de la página, al estilo de iOS. Para cambiar un color se edita aquí y en ningún otro lado.
+ * Verde y rojo son solo para ganancia y pérdida; el azul, para lo que se puede tocar.
  */
-:root {
-  --letra: "Schibsted Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
-  /* Iguales en los tres estilos oscuros */
-  --stocks: #338ced;
-  --crypto: #e76624;
-  --meme: #a874f0;
-}
-
-:root, [data-estilo="navy"] {
-  --background: #08101f;
-  --card: #0f1a33;
-  --muted: #1a2849;
-  --foreground: #eef3ff;
-  --muted-foreground: #9fb0d3;
-  --border: #1e2d52;
-  --border-strong: #364b7c;
-  --primary: #6aa5ff;
-  --primary-foreground: #06122b;
-  --line: #6aa5ff;
-  --accent: #ffbe3d;
-  --up: #45d58a;
-  --down: #ff827e;
-  --warning: #ffbe3d;
-  --cash: #5f7299;
-}
-
-[data-estilo="claro"] {
-  --background: #f2f4f8;
+:root, [data-muestra="claro"] {
+  /* En iPhone y Mac usa San Francisco, la letra del sistema; en lo demás, Inter. */
+  --letra: -apple-system, BlinkMacSystemFont, "Inter Variable", system-ui, sans-serif;
+  --background: #f2f2f7;
   --card: #ffffff;
-  --muted: #edf0f5;
-  --foreground: #10151d;
-  --muted-foreground: #566070;
-  --border: #e1e5ec;
-  --border-strong: #ccd3de;
-  --primary: #1d4ed8;
+  --muted: #eeeef0;
+  --thumb: #ffffff;
+  --foreground: #000000;
+  --muted-foreground: #66666b;
+  --border: #e3e3e8;
+  --border-strong: #d1d1d6;
+  --primary: #0066d6;
   --primary-foreground: #ffffff;
-  --line: #1d4ed8;
-  --accent: #b45309;
-  --up: #08703a;
-  --down: #bd2a2b;
-  --warning: #8a5a00;
-  --cash: #aab3c0;
-  --stocks: #257de0;
-  --crypto: #f47230;
-  --meme: #8b4fd9;
+  --up: #1e7e36;
+  --down: #d70015;
+  --warning: #a05a00;
+  --stocks: #007aff;
+  --crypto: #ff9500;
+  --meme: #af52de;
+  --cash: #c7c7cc;
 }
 
-[data-estilo="neon"] {
-  --background: #0b0818;
-  --card: #140f26;
-  --muted: #211a3b;
-  --foreground: #f3f0ff;
-  --muted-foreground: #ada4cd;
-  --border: #2a2149;
-  --border-strong: #473a72;
-  --primary: #b18cff;
-  --primary-foreground: #150a30;
-  --line: #3fe0f0;
-  --accent: #3fe0f0;
-  --up: #3ee6a0;
-  --down: #ff7f9f;
-  --warning: #ffc45c;
-  --cash: #6a6190;
-}
-
-[data-estilo="dorado"] {
-  --background: #0a0a0a;
-  --card: #141312;
-  --muted: #211f1c;
-  --foreground: #f6f2ea;
-  --muted-foreground: #ada599;
-  --border: #2b2824;
-  --border-strong: #4d473e;
-  --primary: #e0b34c;
-  --primary-foreground: #1a1303;
-  --line: #e0b34c;
-  --accent: #f6f2ea;
-  --up: #45cf86;
-  --down: #ff8480;
-  --warning: #f0a24a;
-  --cash: #6e675c;
+.dark, [data-muestra="oscuro"] {
+  --background: #000000;
+  --card: #1c1c1e;
+  --muted: #2c2c2e;
+  --thumb: #636366;
+  --foreground: #ffffff;
+  --muted-foreground: #a1a1a8;
+  --border: #38383a;
+  --border-strong: #48484a;
+  --primary: #409cff;
+  --primary-foreground: #000000;
+  --up: #30d158;
+  --down: #ff6961;
+  --warning: #ffb340;
+  --stocks: #0a84ff;
+  --crypto: #f08c00;
+  --meme: #bf5af2;
+  --cash: #636366;
 }

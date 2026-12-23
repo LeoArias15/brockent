@@ -11,7 +11,7 @@ export function CategoryBar({ values, colors, marker, className, ...props }: { v
           {values.map((v, i) => <div key={i} className={cx('h-full', colors[i], v <= 0 && 'hidden')} style={{ width: `${(v / max) * 100}%` }} />)}
         </div>
         <div className="absolute w-2 -translate-x-1/2 transform-gpu transition-all duration-300 ease-in-out" style={{ left: `${left}%` }}>
-          <div className="mx-auto h-5 w-1.5 rounded-full bg-accent ring-3 ring-card" />
+          <div className="mx-auto h-5 w-1.5 rounded-full bg-foreground ring-3 ring-card" />
         </div>
       </div>
     </div>

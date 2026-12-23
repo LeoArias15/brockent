@@ -146,7 +146,7 @@ function Figure({ v, up }: { v: string; up: boolean }) {
   );
 }
 
-export function BudgetDonut({ title, cats: CATS, tone = "Colour", depth = 24, hole = 68 }: { title: string; cats: Cat[]; tone?: "Colour" | "Mono"; depth?: number; hole?: number }) {
+export function BudgetDonut({ title, cats: CATS, tone = "Colour", depth = 24, hole = 68, flat = false }: { title: string; cats: Cat[]; tone?: "Colour" | "Mono"; depth?: number; hole?: number; flat?: boolean }) {
   const TOTAL = CATS.reduce((x, c) => x + c.amount, 0);
   const SPANS = spansOf(CATS);
   const pct = (n: number) => { const v = (n / TOTAL) * 100; return v < 10 ? Math.round(v * 10) / 10 : Math.round(v); };
@@ -162,7 +162,7 @@ export function BudgetDonut({ title, cats: CATS, tone = "Colour", depth = 24, ho
   const hov = useRef<Spring[]>(CATS.map(() => ({ x: 0, v: 0, to: 0 })));
   const drop = useRef<Spring[]>(CATS.map(() => ({ x: 1, v: 0, to: 1 })));
   const uid = useId();
-  const [view, setView] = useState<View>("3D");
+  const [view, setView] = useState<View>(flat ? "Plana" : "3D");
   const solid = view === "3D";
   const tip = useRef<Spring>({ x: solid ? 1 : 0, v: 0, to: solid ? 1 : 0 });
   const rise = useRef<Spring[]>(CATS.map(() => ({ x: solid ? 1 : 0, v: 0, to: solid ? 1 : 0 })));
@@ -293,14 +293,14 @@ export function BudgetDonut({ title, cats: CATS, tone = "Colour", depth = 24, ho
     <div className="bdg" ref={root} style={{ width: "100%", maxWidth: W }} data-tone={tone === "Mono" ? "mono" : "colour"}>
       <div className="bdg-head">
         <h2 className="bdg-title">{title}</h2>
-        <div className="bdg-seg" role="radiogroup" aria-label="Vista">
+        {!flat && <div className="bdg-seg" role="radiogroup" aria-label="Vista">
           {VIEWS.map((x) => (
             <button key={x} type="button" role="radio" aria-checked={view === x} className="bdg-seg-opt" onClick={() => setView(x)}>
               {view === x && <motion.span layoutId={`${uid}-thumb`} className="bdg-seg-thumb" transition={{ type: "spring", stiffness: 380, damping: 39 }} />}
               <span className="bdg-seg-text">{x}</span>
             </button>
           ))}
-        </div>
+        </div>}
       </div>
 
       <div className="bdg-plot" style={{ height: H }} onPointerLeave={() => point(null)} onClick={() => sel !== null && pick(null)}>

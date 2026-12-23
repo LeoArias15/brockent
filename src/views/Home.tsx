@@ -1,12 +1,10 @@
-import { ArrowDown, ArrowUp, ChevronRight } from 'lucide-react'
-import { useMemo, useState, type CSSProperties } from 'react'
-import type { Position, Snapshot, Trade } from '../../shared/types.ts'
+import { ArrowDown, ArrowUp, Bitcoin, Building2, ChevronRight, Rocket } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import type { Bucket, Position, Snapshot, Trade } from '../../shared/types.ts'
 import Timeline from '@/components/arc/timeline/timeline'
 import { BudgetDonut } from '@/components/bencho/budget-donut/BudgetDonut'
 import { Sparkline } from '@/components/charts/sparkline'
-import { Drawer } from '@/components/motion/drawer'
 import { NumberTicker } from '@/components/motion/number-ticker'
-import SpotlightCard from '@/components/reactbits/spotlight-card'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { bucketInfo, marketName, strategyCopy } from '@/lib/copy'
 import type { Wallet } from '@/lib/data'
@@ -15,6 +13,7 @@ import { cn } from '@/lib/utils'
 import { Delta } from '@/parts/Delta'
 import { EquityChart } from '@/parts/EquityChart'
 import { Days } from '@/parts/Days'
+import { Sheet } from '@/parts/Sheet'
 import { SellPlan } from '@/parts/SellPlan'
 import { WorldDay } from '@/parts/WorldDay'
 
@@ -38,14 +37,11 @@ export function Home({ w, snap, now }: { w: Wallet; snap: Snapshot; now: number 
 
   return (
     <div className="space-y-4 sm:space-y-5">
-      <SpotlightCard
-        role="region" aria-labelledby="valor" className="rounded-[20px]" spotlightColor="var(--primary)" spotlightSize={420} intensity={0.14} flare={false}
-        style={{ '--spotlight-card-surface': 'var(--card)', '--spotlight-card-border': 'var(--border)', '--spotlight-card-shadow': 'none' } as CSSProperties}
-      >
+      <section className="panel overflow-hidden" aria-labelledby="valor">
       <div className="grid lg:grid-cols-[1fr_360px]">
         <div className="min-w-0 p-5 sm:p-7">
           <h1 id="valor" className="text-sm font-medium text-muted-foreground">Tu cartera ficticia</h1>
-          <div className="mt-1 text-[2.6rem] leading-none font-bold tracking-tight sm:text-6xl">
+          <div className="mt-1 text-[2.6rem] leading-none font-bold tracking-[-0.03em] sm:text-6xl">
             <NumberTicker value={w.value} decimals={2} format={money} startOnView={false} />
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
@@ -60,7 +56,7 @@ export function Home({ w, snap, now }: { w: Wallet; snap: Snapshot; now: number 
           </div>
         </div>
         <div className="border-t p-5 sm:p-7 lg:border-t-0 lg:border-l">
-          <BudgetDonut key={cats.length} title="En qué está tu dinero" cats={cats} />
+          <BudgetDonut flat hole={76} key={cats.length} title="En qué está tu dinero" cats={cats} />
           <dl className="mt-6 grid grid-cols-2 gap-4 border-t pt-5 text-sm">
             <div><dt className="text-muted-foreground">Ventas ganadoras</dt><dd className="mt-0.5 text-lg font-semibold tabular-nums">{sells.length ? `${wins} de ${sells.length}` : 'Sin ventas aún'}</dd></div>
             <div><dt className="text-muted-foreground">Comisiones pagadas</dt><dd className="mt-0.5 text-lg font-semibold tabular-nums">{money(w.p.costsPaid)}</dd></div>
@@ -68,7 +64,7 @@ export function Home({ w, snap, now }: { w: Wallet; snap: Snapshot; now: number 
           <Days equity={w.p.equity} value={w.value} base={w.p.initialCash} now={now} />
         </div>
       </div>
-      </SpotlightCard>
+      </section>
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 sm:gap-5 lg:grid-cols-2">
         <section className="panel p-5 sm:p-6" aria-labelledby="tiene">
@@ -81,7 +77,7 @@ export function Home({ w, snap, now }: { w: Wallet; snap: Snapshot; now: number 
               return (
                 <li key={x.id}>
                   <button type="button" onClick={() => setOpen(x)} className="group flex w-full items-center gap-3 rounded-lg py-3.5 text-left">
-                    <span aria-hidden className="h-9 w-1 shrink-0 rounded-full" style={{ background: bucketInfo[x.bucket].hue }} />
+                    <Tile bucket={x.bucket} />
                     <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{x.name}</span><span className="block truncate text-sm text-muted-foreground">{marketName[x.market]}</span></span>
                     {s.length > 5 && <span className="hidden w-24 sm:block"><Sparkline data={s} label={`Precio reciente de ${x.name}`} height={32} showDelta={false} interactive={false} color="var(--muted-foreground)" /></span>}
                     <span className="text-right"><span className="block font-semibold tabular-nums">{money(x.valueMXN)}</span><span className={cn('block text-sm font-medium tabular-nums', tone(g))}>{pct(g)}</span></span>
@@ -103,9 +99,9 @@ export function Home({ w, snap, now }: { w: Wallet; snap: Snapshot; now: number 
 
       <WorldDay now={now} />
 
-      <Drawer open={!!open} onOpenChange={(o) => !o && setOpen(null)} ariaLabel={open ? `Detalle de ${open.name}` : 'Detalle'} labels={{ close: 'Cerrar' }} className="safe-drawer w-full max-w-md overflow-y-auto bg-card p-6">
+      <Sheet open={!!open} onClose={() => setOpen(null)} label={open ? `Detalle de ${open.name}` : 'Detalle'}>
         {open && <Detail x={w.p.positions.find((p) => p.id === open.id) ?? open} onClose={() => setOpen(null)} />}
-      </Drawer>
+      </Sheet>
     </div>
   )
 }
@@ -147,4 +143,10 @@ function Detail({ x, onClose }: { x: Position; onClose: () => void }) {
       <button type="button" onClick={onClose} className="press mt-8 h-11 shrink-0 rounded-xl bg-muted font-semibold">Cerrar</button>
     </div>
   )
+}
+
+const icons = { stocks: Building2, crypto: Bitcoin, memecoins: Rocket }
+function Tile({ bucket }: { bucket: Bucket }) {
+  const Icon = icons[bucket]
+  return <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-[10px] text-white" style={{ background: bucketInfo[bucket].hue }}><Icon className="size-5" /></span>
 }

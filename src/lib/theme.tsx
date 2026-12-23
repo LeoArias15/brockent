@@ -1,23 +1,20 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useSyncExternalStore, useState } from 'react'
 
-export const estilos = [
-  { id: 'navy', name: 'Azul marino', note: 'Azules con ámbar', dark: true, bar: '#08101f' },
-  { id: 'claro', name: 'Claro y limpio', note: 'Blanco con acento azul', dark: false, bar: '#f2f4f8' },
-  { id: 'neon', name: 'Cripto neón', note: 'Morado y cian', dark: true, bar: '#0b0818' },
-  { id: 'dorado', name: 'Negro y dorado', note: 'Negro con acento oro', dark: true, bar: '#0a0a0a' },
-] as const
-export type Estilo = (typeof estilos)[number]['id']
+export const apariencias = [{ id: 'auto', name: 'Automático' }, { id: 'claro', name: 'Claro' }, { id: 'oscuro', name: 'Oscuro' }] as const
+export type Apariencia = (typeof apariencias)[number]['id']
 
-/** index.html aplica el estilo guardado antes de pintar; aquí solo se cambia. */
-export function useEstilo() {
-  const [id, setId] = useState<Estilo>(() => estilos.find((e) => e.id === document.documentElement.dataset.estilo)?.id ?? 'navy')
-  const current = estilos.find((e) => e.id === id)!
+const media = matchMedia('(prefers-color-scheme: dark)')
+const onSystem = (f: () => void) => { media.addEventListener('change', f); return () => media.removeEventListener('change', f) }
+
+/** index.html aplica la apariencia guardada antes de pintar; en automático sigue al teléfono. */
+export function useApariencia() {
+  const [id, setId] = useState<Apariencia>(() => apariencias.find((a) => a.id === document.documentElement.dataset.apariencia)?.id ?? 'auto')
+  const system = useSyncExternalStore(onSystem, () => media.matches)
+  const dark = id === 'auto' ? system : id === 'oscuro'
   useEffect(() => {
-    const root = document.documentElement
-    root.dataset.estilo = id
-    root.classList.toggle('dark', current.dark)
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', current.bar)
-    try { localStorage.setItem('brockent:estilo', id) } catch { /* navegación privada */ }
-  }, [id, current])
-  return { id, dark: current.dark, setId }
+    document.documentElement.classList.toggle('dark', dark)
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#000000' : '#f2f2f7')
+    try { localStorage.setItem('brockent:apariencia', id) } catch { /* navegación privada */ }
+  }, [id, dark])
+  return { id, dark, setId }
 }
