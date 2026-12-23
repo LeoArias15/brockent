@@ -41,7 +41,7 @@ export function App() {
     <div className="mx-auto min-h-dvh max-w-6xl pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(7rem+env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] sm:px-6 sm:pb-12">
       <header className="sticky top-0 z-30 -mx-4 bg-background/80 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-xl backdrop-saturate-150 sm:-mx-6 sm:px-6">
         <div className="flex h-14 items-center gap-3 sm:h-16">
-        <a href="#inicio" className="flex items-center gap-2.5 text-lg font-bold tracking-tight"><Logo />Brockent</a>
+        <a href="#inicio" className="flex items-center gap-2 text-lg font-bold tracking-tight"><Logo />Brockent</a>
         <div className="mx-auto max-sm:hidden"><SegmentedControl<Tab> aria-label="Secciones" value={tab} onChange={go} options={tabs.map(({ value, label, Icon }) => ({ value, label, icon: <Icon /> }))} /></div>
         <div className="flex items-center gap-1 max-sm:ml-auto">
           <a href={TELEGRAM_URL} target="_blank" rel="noreferrer" className="press flex h-10 items-center gap-2 rounded-full px-3 text-sm font-medium text-primary hover:bg-muted"><Send aria-hidden className="size-4" /><span className="max-md:sr-only">Telegram</span></a>
@@ -100,6 +100,10 @@ function Loading({ failed }: { failed: boolean }) {
   )
 }
 
+/** La B de Brockent, cortada por una gráfica que sube. El mismo dibujo está en public/icon.svg. */
 const Logo = () => (
-  <svg viewBox="0 0 64 64" aria-hidden className="size-8"><defs><linearGradient id="marca" x2="0" y2="1"><stop stopColor="#409cff" /><stop offset="1" stopColor="#0060df" /></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#marca)" /><path d="M13 43 26 30l9 8 16-18" fill="none" stroke="#fff" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+  <svg viewBox="120 88 290 336" aria-hidden className="h-7 w-auto text-primary">
+    <mask id="marca"><rect width="512" height="512" fill="#fff" /><path d="M70 382L190 268l62 54L440 158" fill="none" stroke="#000" strokeWidth="32" strokeLinejoin="round" /></mask>
+    <path mask="url(#marca)" fill="currentColor" d="M152 96h126c64 0 104 34 104 86 0 32-16 56-42 70 38 13 62 43 62 82 0 54-44 82-110 82H152a24 24 0 0 1-24-24V120a24 24 0 0 1 24-24z" />
+  </svg>
 )
