@@ -55,6 +55,58 @@ export function trendSignal(bars: Bar[]): Signal {
   }
 }
 
+// ---------- Impulso mensual (acciones) ----------
+
+/**
+ * Una vez al mes compra lo que más subió en el último año (sin contar el mes más reciente), solo si sigue arriba de
+ * sus promedios. Revisar poco reduce las comisiones, que es lo que hundió a la regla diaria en acciones.
+ */
+export const MOMENTUM_MIN_BARS = 253
+export const MOMENTUM_COOLDOWN_MS = 7 * 24 * HOUR
+
+/** ¿Es la primera vela de su mes? */
+export const isMonthCheck = (bars: Bar[], i: number) =>
+  i > 0 && new Date(bars[i].t).getUTCMonth() !== new Date(bars[i - 1].t).getUTCMonth()
+export const momentumScore = (bars: Bar[], i: number) => bars[i - 21].c / bars[i - 252].c - 1
+
+export function momentumEnter(bars: Bar[], ind: TrendInd, i: number): boolean {
+  if (i < MOMENTUM_MIN_BARS - 1 || !isMonthCheck(bars, i)) return false
+  return bars[i].c > ind.sma200[i] && ind.sma50[i] > ind.sma200[i] && momentumScore(bars, i) > 0
+}
+export const momentumExit = (bars: Bar[], ind: TrendInd, i: number) => isMonthCheck(bars, i) && bars[i].c < ind.sma200[i]
+
+/** Índice de la última revisión mensual, o -1. */
+export function lastMonthCheck(bars: Bar[]): number {
+  for (let i = bars.length - 1; i > 0; i--) if (isMonthCheck(bars, i)) return i
+  return -1
+}
+
+export function momentumSignal(bars: Bar[]): Signal {
+  const ind = trendInd(bars), i = lastMonthCheck(bars), last = bars.length - 1
+  if (i < MOMENTUM_MIN_BARS - 1) {
+    return {
+      strategy: 'impulso_mensual', enter: false, score: 0, reason: 'Todavía no tiene un año de historia.',
+      checks: [{ label: 'Un año de historia', ok: false, detail: `${bars.length} días` }],
+    }
+  }
+  const c = bars[i].c, a = ind.sma50[i], b = ind.sma200[i], score = momentumScore(bars, i)
+  const checks: Check[] = [
+    { label: 'Subió en el último año', ok: score > 0, detail: pct(score) },
+    { label: 'Precio arriba del promedio de 200 días', ok: c > b, detail: pct(c / b - 1) },
+    { label: 'Promedio de 50 días arriba del de 200', ok: a > b, detail: pct(a / b - 1) },
+  ]
+  // Si después de la revisión perdió su promedio, ya no se compra a medio mes.
+  const still = bars[last].c > ind.sma200[last]
+  if (!still) checks.push({ label: 'Sigue arriba de su promedio hoy', ok: false, detail: pct(bars[last].c / ind.sma200[last] - 1) })
+  const enter = still && momentumEnter(bars, ind, i)
+  return {
+    strategy: 'impulso_mensual', enter, score, checks,
+    reason: enter
+      ? `De las que más suben: ${pct(score)} en un año, y sigue arriba de su promedio de 200 días.`
+      : `Falta: ${checks.filter((k) => !k.ok).map((k) => k.label.toLowerCase()).join('; ')}.`,
+  }
+}
+
 // ---------- Ruptura con volumen (cada hora) ----------
 
 export interface BreakoutInd { prior: number[]; vol24: number[]; volBase: number[] }

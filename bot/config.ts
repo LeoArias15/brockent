@@ -35,6 +35,3 @@ export const memecoins: Instrument[] = spec.universe.memecoins.map((symbol: stri
 
 export const bucketOf = (m: Market): Bucket =>
   m === 'crypto' || m === 'fx' ? 'crypto' : m === 'memecoins' || m === 'dex' ? 'memecoins' : 'stocks'
-
-/** Compras apagadas porque la regla no pasó las pruebas con el pasado. Las señales se siguen mostrando. */
-export const stocksOff: string | null = 'La regla para acciones perdió dinero en las pruebas; se está mejorando.'

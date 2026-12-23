@@ -55,9 +55,9 @@ export function createHandler(sql: Sql, background: (p: Promise<unknown>) => voi
   return async (req: Request): Promise<Response> => {
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors })
     if (req.method === 'GET') {
-      const [state, snapshot, paused, backtest] = await Promise.all([doc<BotState>('state'), doc<Snapshot>('snapshot'), doc<boolean>('paused'), doc('backtest')])
+      const [state, snapshot, paused] = await Promise.all([doc<BotState>('state'), doc<Snapshot>('snapshot'), doc<boolean>('paused')])
       if (!state || !snapshot) return json({ error: 'Todavía no hay datos.' }, 503)
-      return json({ state, snapshot: { ...snapshot, paused: paused ?? false }, backtest }, 200, { 'cache-control': 'public, max-age=20' })
+      return json({ state, snapshot: { ...snapshot, paused: paused ?? false } }, 200, { 'cache-control': 'public, max-age=20' })
     }
     const s = await secrets()
     const route = new URL(req.url).pathname.split('/').pop()

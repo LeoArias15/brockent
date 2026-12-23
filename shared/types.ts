@@ -1,6 +1,6 @@
 export type Market = 'MX' | 'US' | 'UK' | 'AE' | 'crypto' | 'memecoins' | 'dex' | 'fx'
 export type Bucket = 'stocks' | 'crypto' | 'memecoins'
-export type StrategyId = 'tendencia' | 'ruptura_volumen' | 'salto_memecoin'
+export type StrategyId = 'impulso_mensual' | 'tendencia' | 'ruptura_volumen' | 'salto_memecoin'
 
 /** Vela. `t` es la apertura en ms; `v` es volumen en moneda de cotización cuando la fuente lo da. */
 export interface Bar { t: number; o: number; h: number; l: number; c: number; v: number }
@@ -154,7 +154,12 @@ export interface BacktestResult {
   design: BacktestSegment
   holdout: BacktestSegment
   holdoutX10: BacktestSegment
+  /** El periodo reservado, empezando en 12 fechas distintas: mide cuánto fue suerte del día en que arrancó. */
+  starts: { runs: number; medianPct: number; minPct: number; maxPct: number; medianBenchmarkPct: number; beat: number }
+  /** Ganó dinero y además superó a comprar y mantener, según la mediana de las 12 fechas de inicio. */
   passed: boolean
+  /** false: se probó y se descartó. */
+  active: boolean
   notes: string[]
 }
 

@@ -1,13 +1,13 @@
 import type { Bar, BotState, Instrument, Market, NewsItem, Portfolio, Signal, Snapshot, Trade, WatchItem } from '../shared/types.ts'
 import { buy, equityOf, newPortfolio, rate, recordEquity, room, sell, type Fx } from './broker.ts'
 import { dailyBarClosed, isOpen, marketStatuses } from './calendar.ts'
-import { bucketOf, crypto, cryptoNames, memecoins, spec, stocks, stocksOff } from './config.ts'
+import { crypto, cryptoNames, memecoins, spec, stocks } from './config.ts'
 import type { Ticker } from './sources/binance.ts'
 import type { DexPair } from './sources/dex.ts'
 import type { YahooChart } from './sources/yahoo.ts'
 import {
-  BREAKOUT_COOLDOWN_MS, BREAKOUT_MIN_BARS, MEME_COOLDOWN_MS, breakoutEnter, breakoutExit, breakoutInd, breakoutSignal, memeExit, memeSignal,
-  trendExit, trendInd, trendSignal,
+  BREAKOUT_COOLDOWN_MS, BREAKOUT_MIN_BARS, MEME_COOLDOWN_MS, MOMENTUM_COOLDOWN_MS, breakoutEnter, breakoutExit, breakoutInd, breakoutSignal, lastMonthCheck, memeExit, memeSignal,
+  momentumExit, momentumSignal,  trendExit, trendInd, trendSignal,
 } from './strategies.ts'
 
 const DAY = 86_400_000
@@ -92,7 +92,7 @@ export async function tick(prevState: BotState | null, prev: Snapshot | null, sr
     const daily = c.bars.filter((b) => dailyBarClosed(s.market, b.t, now))
     const base = daily.length && c.bars.length > daily.length ? daily.at(-1)!.c : daily.at(-2)?.c
     put(s, {
-      price: c.price, priceAt: c.priceAt, change1d: base ? c.price / base - 1 : null, spark: spark(daily), signals: [trendSignal(daily)],
+      price: c.price, priceAt: c.priceAt, change1d: base ? c.price / base - 1 : null, spark: spark(daily), signals: [momentumSignal(daily)],
     }, { tradable: isOpen(s.market, now) && now - c.priceAt < FRESH_MS, daily, splits: c.splits })
   })
   if (failed.length) errors.push(`Sin precio nuevo de ${failed.slice(0, 3).join(', ')}${failed.length > 3 ? ` y ${failed.length - 3} más` : ''}.`)
@@ -177,10 +177,14 @@ export async function tick(prevState: BotState | null, prev: Snapshot | null, sr
       if (pos.dex && q.item.dex) pos.dex.liquidityUsd = q.item.dex.liquidityUsd
       if (!q.tradable) continue
       const exit = (reason: string, cooldownMs: number, fraction?: number) => trade(sell(p, pos, { price, reason, now, fx, cooldownMs, fraction }))
-      if (pos.strategy === 'tendencia' && q.daily?.length) {
+      if (pos.strategy === 'impulso_mensual' && q.daily?.length) {
+        pos.peak = Math.max(pos.peak, price)
+        const i = lastMonthCheck(q.daily)
+        if (i > 0 && q.daily[i].t > pos.openedAt && momentumExit(q.daily, trendInd(q.daily), i)) exit('En la revisión mensual quedó debajo de su promedio de 200 días.', MOMENTUM_COOLDOWN_MS)
+      } else if (pos.strategy === 'tendencia' && q.daily?.length) {
         const i = q.daily.length - 1
         pos.peak = Math.max(pos.peak, price)
-        if (trendExit(q.daily, trendInd(q.daily), i)) exit('Cerró debajo de su promedio de 50 días: la tendencia se rompió.', (pos.bucket === 'stocks' ? 7 : 5) * DAY)
+        if (trendExit(q.daily, trendInd(q.daily), i)) exit('Cerró debajo de su promedio de 50 días: la tendencia se rompió.', 5 * DAY)
       } else if (pos.strategy === 'ruptura_volumen' && q.hourly) {
         let out = false
         for (const b of q.hourly) if (b.t >= pos.openedAt) {
@@ -206,7 +210,6 @@ export async function tick(prevState: BotState | null, prev: Snapshot | null, sr
       const already = p.positions.some((x) => x.symbol === it.symbol)
       if (already) continue
       if (!q.tradable) { block(it.open ? 'El precio no es reciente; espera uno nuevo.' : 'Espera a que abra su bolsa.'); continue }
-      if (stocksOff && bucketOf(it.market) === 'stocks') { block(stocksOff); continue }
       if (state.paused) { block('Las compras están en pausa.'); continue }
       if ((p.cooldowns[`${it.symbol}:${s.strategy}`] ?? 0) > now) { block('La vendió hace poco; espera antes de volver a comprar.'); continue }
       const bad = alertFor(it.symbol)

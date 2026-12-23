@@ -2,8 +2,8 @@ import type { BacktestSegment, Bar, Instrument, Portfolio, StrategyId } from '..
 import { buy, equityOf, newPortfolio, room, sell, type Fx } from './broker.ts'
 import { bucketOf, costs, spec } from './config.ts'
 import {
-  BREAKOUT_COOLDOWN_MS, MEME_COOLDOWN_MS, TREND_COOLDOWN_BARS, breakoutEnter, breakoutExit, breakoutInd, breakoutScore, memeEnter, memeExit,
-  trendEnter, trendExit, trendInd, trendScore,
+  BREAKOUT_COOLDOWN_MS, MEME_COOLDOWN_MS, MOMENTUM_COOLDOWN_MS, TREND_COOLDOWN_BARS, breakoutEnter, breakoutExit, breakoutInd, breakoutScore, memeEnter, memeExit, momentumEnter,
+  momentumExit, momentumScore,  trendEnter, trendExit, trendInd, trendScore,
 } from './strategies.ts'
 
 const DAY = 86_400_000
@@ -29,6 +29,15 @@ export function rulesFor(id: StrategyId, series: Series[]): Rules {
       enter: (k, i) => (trendEnter(series[k].bars, ind[k], i) ? trendScore(series[k].bars, i) : null),
       exit: (k, i) => (trendExit(series[k].bars, ind[k], i) ? { reason: 'promedio de 50 días' } : null),
       cooldownMs: (k) => (series[k].inst.market === 'crypto' ? TREND_COOLDOWN_BARS : 7) * DAY,
+    }
+  }
+  if (id === 'impulso_mensual') {
+    const ind = series.map((s) => trendInd(s.bars))
+    return {
+      id,
+      enter: (k, i) => (momentumEnter(series[k].bars, ind[k], i) ? momentumScore(series[k].bars, i) : null),
+      exit: (k, i) => (momentumExit(series[k].bars, ind[k], i) ? { reason: 'promedio de 200 días' } : null),
+      cooldownMs: () => MOMENTUM_COOLDOWN_MS,
     }
   }
   if (id === 'ruptura_volumen') {
