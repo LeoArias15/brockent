@@ -2,6 +2,7 @@ import type { Bar, BotState, Instrument, Market, NewsItem, Portfolio, Signal, Sn
 import { buy, equityOf, newPortfolio, rate, recordEquity, room, sell, type Fx } from './broker.ts'
 import { dailyBarClosed, isOpen, marketStatuses } from './calendar.ts'
 import { crypto, cryptoNames, memecoins, spec, stocks } from './config.ts'
+import { runPending } from './orders.ts'
 import type { Ticker } from './sources/binance.ts'
 import type { DexPair } from './sources/dex.ts'
 import type { YahooChart } from './sources/yahoo.ts'
@@ -39,7 +40,7 @@ interface Quote {
   splits?: { t: number; ratio: number }[]
 }
 
-export interface TickResult { state: BotState; snapshot: Snapshot; trades: { portfolio: string; trade: Trade }[] }
+export interface TickResult { state: BotState; snapshot: Snapshot; trades: { portfolio: string; trade: Trade }[]; notes: string[] }
 
 const spark = (bars: Bar[], n = 60) => bars.slice(-n).map((b) => +b.c.toPrecision(6))
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e))
@@ -163,6 +164,7 @@ export async function tick(prevState: BotState | null, prev: Snapshot | null, sr
 
   // 5. Operar cada cartera: primero ventas, luego compras. Nunca pide permiso.
   const done: TickResult['trades'] = []
+  const notes: string[] = []
   for (const p of state.portfolios) {
     const trade = (t: Trade) => done.push({ portfolio: p.id, trade: t })
     for (const pos of [...p.positions]) {
@@ -192,6 +194,8 @@ export async function tick(prevState: BotState | null, prev: Snapshot | null, sr
           if (breakoutExit(b.c, pos.peak)) out = true
         }
         if (out) exit('Cayó 10% desde su punto más alto.', BREAKOUT_COOLDOWN_MS)
+      } else if (pos.strategy === 'manual') {
+        pos.peak = Math.max(pos.peak, price)
       } else if (pos.strategy === 'salto_memecoin') {
         for (const b of q.recent ?? []) if (b.t >= pos.openedAt) pos.peak = Math.max(pos.peak, b.c)
         pos.peak = Math.max(pos.peak, price)
@@ -199,6 +203,11 @@ export async function tick(prevState: BotState | null, prev: Snapshot | null, sr
         const e = memeExit({ price, entry: pos.entryPrice, peak: pos.peak, heldMs: now - pos.openedAt, halfSold: pos.halfSold })
         if (e) exit(e.reason, MEME_COOLDOWN_MS, e.part === 'mitad' ? 0.5 : undefined)
       }
+    }
+
+    if (p === state.portfolios[0]) {
+      const r = runPending(state, (s) => { const q = quotes.get(s); return q && { price: q.item.price, tradable: q.tradable } }, fx, now)
+      r.trades.forEach(trade); notes.push(...r.notes)
     }
 
     const active = [...quotes.values()].flatMap((q) => q.item.signals.filter((s) => s.enter).map((s) => ({ q, s })))
@@ -235,7 +244,7 @@ export async function tick(prevState: BotState | null, prev: Snapshot | null, sr
     version: 1, updatedAt: now, startedAt: prev?.startedAt ?? now, ticks: (prev?.ticks ?? 0) + 1, fx, markets: marketStatuses(now),
     watch: [...quotes.values()].map((q) => q.item), news, errors, paused: state.paused, log: [...main, ...(prev?.log ?? [])].slice(0, 50),
   }
-  return { state, snapshot, trades: done }
+  return { state, snapshot, trades: done, notes }
 }
 
 /** Si una hora anterior rompió su máximo y el bot no estaba revisando, la señal sigue valiendo hasta 3 horas. */

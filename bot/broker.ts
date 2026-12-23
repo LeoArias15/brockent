@@ -45,7 +45,8 @@ export function room(p: Portfolio, market: Market, symbol: string): { budget: nu
   const bucket: Bucket = bucketOf(market)
   const lim = spec.limits_mxn[bucket], k = p.scale
   if (p.positions.some((x) => x.symbol === symbol)) return { blocked: 'Ya está en la cartera.' }
-  const same = p.positions.filter((x) => x.bucket === bucket)
+  // Las compras de Fabian no le quitan lugares al bot.
+  const same = p.positions.filter((x) => x.bucket === bucket && x.strategy !== 'manual')
   if (same.length >= lim.max_positions) return { blocked: `Ya tiene ${same.length} posiciones de este tipo, el máximo.` }
   if (lim.max_per_market && same.filter((x) => x.market === market).length >= lim.max_per_market)
     return { blocked: 'Ya tiene una acción de esta bolsa, el máximo.' }

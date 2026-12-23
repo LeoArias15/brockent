@@ -10,6 +10,7 @@ import { useBot, useLivePrices, useNow, useWallet } from '@/lib/data'
 import { ago } from '@/lib/format'
 import { useApariencia } from '@/lib/theme'
 import { cn } from '@/lib/utils'
+import { BuySheet, type Buying } from '@/parts/Trading'
 import { Ticker } from '@/parts/Ticker'
 import { StylePicker } from '@/parts/StylePicker'
 import { Home } from '@/views/Home'
@@ -23,12 +24,13 @@ type Tab = (typeof tabs)[number]['value']
 const fromHash = (): Tab => tabs.find((t) => `#${t.value}` === location.hash)?.value ?? 'inicio'
 
 export function App() {
-  const { data, failed } = useBot()
+  const { data, failed, save } = useBot()
   const now = useNow()
   const apariencia = useApariencia()
   const reduce = useReducedMotion()
   const [tab, setTab] = useState<Tab>(fromHash)
   useEffect(() => { const f = () => setTab(fromHash()); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
+  const [buying, setBuying] = useState<Buying | null>(null)
   const go = (t: Tab) => { location.hash = t; scrollTo({ top: 0 }) }
   const symbols = useMemo(() => (data?.snapshot.watch ?? []).filter((w) => ['crypto', 'memecoins', 'fx'].includes(w.market)).map((w) => w.symbol).sort(), [data])
   const live = useLivePrices(symbols)
@@ -64,13 +66,15 @@ export function App() {
         {!w || !snap ? <Loading failed={failed} /> : (
           <AnimatePresence mode="wait" initial={false}>
             <motion.div key={tab} initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={reduce ? undefined : { opacity: 0, transition: { duration: 0.1 } }} transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}>
-              {tab === 'inicio' && <Home w={w} snap={snap} now={now} />}
-              {tab === 'vigila' && <Opportunities dark={apariencia.dark} snap={snap} live={live} now={now} held={new Set(w.p.positions.map((x) => x.symbol))} />}
+              {tab === 'inicio' && <Home w={w} snap={snap} now={now} pending={data!.state.pending ?? []} onData={save} onBuy={() => setBuying({})} />}
+              {tab === 'vigila' && <Opportunities onBuy={(inst) => setBuying({ inst })} dark={apariencia.dark} snap={snap} live={live} now={now} held={new Set(w.p.positions.map((x) => x.symbol))} />}
               {tab === 'reglas' && <Strategies big={data!.state.portfolios[1]} />}
             </motion.div>
           </AnimatePresence>
         )}
       </main>
+
+      {w && snap && <BuySheet buying={buying} onClose={() => setBuying(null)} snap={snap} live={live} cash={w.p.cash} now={now} onData={save} />}
 
       <footer className="mt-8 px-1 text-xs text-muted-foreground">Dinero ficticio con precios reales; los de las bolsas pueden traer hasta 20 minutos de retraso. No es asesoría financiera.</footer>
 

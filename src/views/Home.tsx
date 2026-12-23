@@ -1,13 +1,13 @@
-import { ArrowDown, ArrowUp, Bitcoin, Building2, ChevronRight, Rocket } from 'lucide-react'
+import { ArrowDown, ArrowUp, Bitcoin, Building2, ChevronRight, Plus, Rocket } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import type { Bucket, Position, Snapshot, Trade } from '../../shared/types.ts'
+import type { Bucket, PendingOrder, Position, Snapshot, Trade } from '../../shared/types.ts'
 import Timeline from '@/components/arc/timeline/timeline'
 import { BudgetDonut } from '@/components/bencho/budget-donut/BudgetDonut'
 import { Sparkline } from '@/components/charts/sparkline'
 import { NumberTicker } from '@/components/motion/number-ticker'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { bucketInfo, marketName, strategyCopy } from '@/lib/copy'
-import type { Wallet } from '@/lib/data'
+import type { BotData, Wallet } from '@/lib/data'
 import { dayTime, money, pct, price, signed, tone } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { Delta } from '@/parts/Delta'
@@ -15,12 +15,14 @@ import { EquityChart } from '@/parts/EquityChart'
 import { Days } from '@/parts/Days'
 import { Sheet } from '@/parts/Sheet'
 import { SellPlan } from '@/parts/SellPlan'
+import { PendingList, SellBox } from '@/parts/Trading'
+import { mine } from '../../bot/orders.ts'
 import { WorldDay } from '@/parts/WorldDay'
 
 const ranges = { dia: 86_400_000, semana: 7 * 86_400_000, todo: Infinity }
 type Range = keyof typeof ranges
 
-export function Home({ w, snap, now }: { w: Wallet; snap: Snapshot; now: number }) {
+export function Home({ w, snap, now, pending, onData, onBuy }: { w: Wallet; snap: Snapshot; now: number; pending: PendingOrder[]; onData: (d: BotData) => void; onBuy: () => void }) {
   const [range, setRange] = useState<Range>('todo')
   const [open, setOpen] = useState<Position | null>(null)
   const points = useMemo(() => {
@@ -68,7 +70,10 @@ export function Home({ w, snap, now }: { w: Wallet; snap: Snapshot; now: number 
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 sm:gap-5 lg:grid-cols-2">
         <section className="panel p-5 sm:p-6" aria-labelledby="tiene">
-          <h2 id="tiene" className="text-base font-semibold">Lo que tiene comprado</h2>
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="tiene" className="text-base font-semibold">En tu cartera</h2>
+            <button type="button" onClick={onBuy} className="press flex h-9 items-center gap-1.5 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground"><Plus aria-hidden className="size-4" />Comprar</button>
+          </div>
           {w.p.positions.length === 0 && <p className="mt-3 text-sm text-muted-foreground">Nada por ahora. En cuanto una regla se cumpla, compra solo y aparece aquí.</p>}
           <ul className="mt-2 divide-y">
             {[...w.p.positions].sort((a, b) => b.valueMXN - a.valueMXN).map((x) => {
@@ -87,6 +92,7 @@ export function Home({ w, snap, now }: { w: Wallet; snap: Snapshot; now: number 
               )
             })}
           </ul>
+          <PendingList orders={pending} onData={onData} />
         </section>
 
         <section className="panel p-5 sm:p-6" aria-labelledby="movs">
@@ -100,7 +106,7 @@ export function Home({ w, snap, now }: { w: Wallet; snap: Snapshot; now: number 
       <WorldDay now={now} />
 
       <Sheet open={!!open} onClose={() => setOpen(null)} label={open ? `Detalle de ${open.name}` : 'Detalle'}>
-        {open && <Detail x={w.p.positions.find((p) => p.id === open.id) ?? open} onClose={() => setOpen(null)} />}
+        {open && <Detail x={w.p.positions.find((p) => p.id === open.id) ?? open} held={w.p.positions.some((p) => p.id === open.id)} snap={snap} pending={pending} onData={onData} onClose={() => setOpen(null)} />}
       </Sheet>
     </div>
   )
@@ -109,7 +115,7 @@ export function Home({ w, snap, now }: { w: Wallet; snap: Snapshot; now: number 
 function event(t: Trade) {
   const buy = t.side === 'compra'
   return {
-    id: t.id, at: t.t, actor: buy ? 'Compró' : 'Vendió', title: t.name, tone: 'neutral' as const,
+    id: t.id, at: t.t, actor: mine(t) ? (buy ? 'Compraste' : 'Vendiste') : buy ? 'Compró' : 'Vendió', title: t.name, tone: 'neutral' as const,
     icon: buy ? <ArrowDown className="size-3.5" /> : <ArrowUp className="size-3.5" />,
     meta: buy ? money(t.grossMXN + t.costsMXN) : `${t.pnlMXN! >= 0 ? 'Ganó' : 'Perdió'} ${money(Math.abs(t.pnlMXN!))} (${pct(t.pnlPct!)})`,
     detail: (
@@ -121,7 +127,7 @@ function event(t: Trade) {
   }
 }
 
-function Detail({ x, onClose }: { x: Position; onClose: () => void }) {
+function Detail({ x, held, snap, pending, onData, onClose }: { x: Position; held: boolean; snap: Snapshot; pending: PendingOrder[]; onData: (d: BotData) => void; onClose: () => void }) {
   const g = x.valueMXN - x.costMXN
   const rows: [string, string][] = [
     ['Pagó', money(x.costMXN)], ['Precio de compra', price(x.entryPrice, x.currency)], ['Precio actual', price(x.lastPrice, x.currency)], ['Punto más alto', price(Math.max(x.peak, x.entryPrice), x.currency)], ['Comprado', dayTime(x.openedAt)],
@@ -132,12 +138,13 @@ function Detail({ x, onClose }: { x: Position; onClose: () => void }) {
       <h2 className="mt-0.5 text-2xl font-bold tracking-tight">{x.name}</h2>
       <p className="mt-4 text-4xl font-bold tracking-tight tabular-nums">{money(x.valueMXN)}</p>
       <div className="mt-2 flex items-center gap-2 text-sm"><Delta value={g / x.costMXN}>{pct(g / x.costMXN)}</Delta><span className={cn('font-semibold tabular-nums', tone(g / x.costMXN))}>{signed(g)}</span></div>
+      <SellBox x={x} held={held} snap={snap} waiting={pending.some((o) => o.positionId === x.id)} onData={onData} />
       <dl className="mt-6 divide-y border-y text-sm">
         {rows.map(([k, v]) => <div key={k} className="flex justify-between gap-4 py-2.5"><dt className="text-muted-foreground">{k}</dt><dd className="font-medium tabular-nums">{v}</dd></div>)}
       </dl>
-      <h3 className="mt-6 text-sm font-semibold">Por qué la compró</h3>
-      <p className="mt-1 text-sm text-muted-foreground">{x.reason}</p>
-      <h3 className="mt-5 text-sm font-semibold">Cuándo la va a vender</h3>
+      <h3 className="mt-6 text-sm font-semibold">{x.strategy === 'manual' ? 'Quién la compró' : 'Por qué la compró'}</h3>
+      <p className="mt-1 text-sm text-muted-foreground">{x.strategy === 'manual' ? 'La compraste tú.' : x.reason}</p>
+      <h3 className="mt-5 text-sm font-semibold">Cuándo se vende</h3>
       <SellPlan x={x} />
       {x.dex && /^https:\/\/dexscreener\.com\//.test(x.dex.url) && <a href={x.dex.url} target="_blank" rel="noreferrer" className="mt-5 text-sm font-semibold text-primary underline-offset-4 hover:underline">Ver su gráfica en DEX Screener</a>}
       <button type="button" onClick={onClose} className="press mt-8 h-11 shrink-0 rounded-xl bg-muted font-semibold">Cerrar</button>

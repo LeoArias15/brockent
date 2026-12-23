@@ -1,5 +1,6 @@
-import type { BotState, Portfolio, Snapshot, Trade } from '../shared/types.ts'
+import type { BotState, OrderRequest, Portfolio, Snapshot, Trade } from '../shared/types.ts'
 import { equityOf } from './broker.ts'
+import { findByName, mine, OrderError, type OrderDone } from './orders.ts'
 import { MIN_AGE_DAYS, MIN_LIQUIDITY, passesFilters, search, type DexPair } from './sources/dex.ts'
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -17,17 +18,26 @@ type Button = { text: string; callback_data: string } | { text: string; url: str
 
 export const PAGE_URL = 'https://brockent.vercel.app'
 
+/** Lo que un mensaje puede hacer además de contestar. Sin esto, el bot solo informa. */
+export interface Actions {
+  order(o: OrderRequest): Promise<OrderDone>
+  /** Código de un solo uso para operar desde la página. */
+  code(): Promise<string>
+  unlink(): Promise<void>
+}
+
 export const menu = (paused: boolean): Button[][] => [
   [{ text: '💼 Mi cartera', callback_data: 'cartera' }, { text: '📈 Resultados', callback_data: 'ganancias' }],
+  [{ text: '🛒 Comprar', callback_data: 'comprar' }, { text: '💸 Vender', callback_data: 'vender' }],
   [{ text: '🧾 Movimientos', callback_data: 'movimientos' }, { text: '🕒 Mercados', callback_data: 'mercados' }],
   [{ text: '🔎 Revisar moneda', callback_data: 'revisar' }, { text: '☀️ Resumen', callback_data: 'resumen' }],
   [paused ? { text: '▶️ Reanudar compras', callback_data: 'reanudar' } : { text: '⏸ Pausar compras', callback_data: 'pausar' }],
-  [{ text: '🖥 Abrir la página', url: PAGE_URL }],
+  [{ text: '🖥 Abrir la página', url: PAGE_URL }, { text: '🔐 Vincular página', callback_data: 'vincular' }],
 ]
 
 export function tradeText(t: Trade, p: Portfolio): string {
-  const head = t.side === 'compra' ? `🟢 <b>Compré ${esc(t.name)}</b>` : `🔴 <b>Vendí ${esc(t.name)}</b>`
-  const lines = [head, `${t.side === 'compra' ? 'Invertí' : 'Recibí'} ${money(t.side === 'compra' ? t.grossMXN + t.costsMXN : t.grossMXN - t.costsMXN)} · costos ${money(t.costsMXN)}`]
+  const head = t.side === 'compra' ? `🟢 <b>${mine(t) ? 'Compraste' : 'Compré'} ${esc(t.name)}</b>` : `🔴 <b>${mine(t) ? 'Vendiste' : 'Vendí'} ${esc(t.name)}</b>`
+  const lines = [head, `${t.side === 'compra' ? 'Total' : 'Recibido'}: ${money(t.side === 'compra' ? t.grossMXN + t.costsMXN : t.grossMXN - t.costsMXN)} · costos ${money(t.costsMXN)}`]
   if (t.pnlMXN !== undefined) lines.push(`${t.pnlMXN >= 0 ? 'Ganancia' : 'Pérdida'}: <b>${signed(t.pnlMXN)}</b> (${pct(t.pnlPct ?? 0)})`)
   lines.push(esc(t.reason), `Cartera ficticia: ${money(equityOf(p))}`)
   return lines.join('\n')
@@ -58,7 +68,7 @@ export function movesText(s: BotState): string {
   const last = mainOf(s).trades.slice(-8).reverse()
   if (!last.length) return '🧾 Todavía no hay movimientos.'
   return ['🧾 <b>Últimos movimientos</b>', ...last.map((t) =>
-    `${t.side === 'compra' ? '🟢 Compré' : '🔴 Vendí'} <b>${esc(t.name)}</b> · ${when(t.t)}\n${t.side === 'compra' ? money(t.grossMXN + t.costsMXN) : `${signed(t.pnlMXN!)} (${pct(t.pnlPct!)})`}`)].join('\n')
+    `${t.side === 'compra' ? (mine(t) ? '🟢 Compraste' : '🟢 Compré') : mine(t) ? '🔴 Vendiste' : '🔴 Vendí'} <b>${esc(t.name)}</b> · ${when(t.t)}\n${t.side === 'compra' ? money(t.grossMXN + t.costsMXN) : `${signed(t.pnlMXN!)} (${pct(t.pnlPct!)})`}`)].join('\n')
 }
 
 export const marketsText = (snap: Snapshot): string =>
@@ -85,8 +95,66 @@ export function summaryText(s: BotState, snap: Snapshot): string {
   return ['☀️ <b>Resumen del día</b>', '', walletText(s).replace('💼 ', ''), '', profitText(s, snap.updatedAt).replace('📈 ', ''), '', `Hoy: ${b} compras y ${today.length - b} ventas.`].join('\n')
 }
 
+const back = [{ text: '⬅️ Menú', callback_data: 'menu' }]
+const chunk = <T,>(xs: T[], n: number): T[][] => Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, i * n + n))
+
+/** Compras y ventas manuales. Devuelve null si el mensaje no trata de eso. */
+async function trading(input: string, id: string, state: BotState, act: Actions | undefined): Promise<Reply | null> {
+  const text = input.trim(), cmd = text.replace(/^\//, '').toLowerCase()
+  const isOurs = /^(comprar|vender|vincular|desvincular|start vincular)\b/.test(cmd) || /^[cv]:/.test(text)
+  if (!isOurs) return null
+  if (!act) return { text: 'Esto solo funciona en la versión de la nube.', keyboard: menu(state.paused) }
+  const p = mainOf(state)
+  const done = async (o: OrderRequest): Promise<Reply> => {
+    try {
+      const r = await act.order(o)
+      if (r.trade) return { text: tradeText(r.trade, p).replace(/\nCartera ficticia:.*$/, ''), keyboard: menu(state.paused) }
+      return { text: `⏳ La bolsa está cerrada o su precio no es reciente. ${o.side === 'compra' ? 'Compro' : 'Vendo'} <b>${esc(r.pending!.name)}</b> en cuanto se pueda. La puedes cancelar en la página.`, keyboard: menu(state.paused) }
+    } catch (e) {
+      if (!(e instanceof OrderError)) throw e
+      return { text: `No se hizo. ${esc(e.message)}`, keyboard: menu(state.paused) }
+    }
+  }
+  if (cmd === 'vincular' || cmd === 'start vincular') {
+    const code = await act.code()
+    return { text: `🔐 Tu código es <code>${code}</code>\n\nEscríbelo en la página. Sirve una sola vez y vence en 10 minutos. No se lo des a nadie.`, keyboard: [[{ text: 'Quitar acceso a todos los teléfonos', callback_data: 'desvincular' }], back] }
+  }
+  if (cmd === 'desvincular') { await act.unlink(); return { text: 'Listo. Ningún teléfono puede operar desde la página hasta que lo vincules otra vez.', keyboard: menu(state.paused) } }
+  if (cmd === 'comprar') {
+    const quick = ['Bitcoin', 'Ethereum', 'Solana', 'Dólar', 'Nvidia', 'Apple'].flatMap((n) => { const i = findByName(n); return i ? [{ text: n, callback_data: `c:${i.symbol}` }] : [] })
+    return { text: `🛒 Tienes ${money(p.cash)} en efectivo.\n\nElige una, o escríbeme qué y cuánto. Por ejemplo: <code>comprar walmart 1500</code>`, keyboard: [...chunk(quick, 3), back] }
+  }
+  if (cmd === 'vender') {
+    if (!p.positions.length) return { text: 'No hay nada que vender.', keyboard: menu(state.paused) }
+    return { text: '💸 ¿Cuál vendes?', keyboard: [...p.positions.slice(0, 20).map((x) => [{ text: `${x.name} · ${money(x.valueMXN)}`, callback_data: `v:${x.id}` }]), back] }
+  }
+  const b = /^c:([^:]+)(?::(\d+))?$/.exec(text)
+  if (b) {
+    const inst = findByName(b[1])
+    if (!inst) return { text: 'No conozco esa acción o moneda.', keyboard: menu(state.paused) }
+    if (b[2]) return done({ id, side: 'compra', symbol: inst.symbol, amountMXN: +b[2] })
+    return { text: `¿Cuánto de <b>${esc(inst.name)}</b>? Al tocar un monto, la compra se hace.`, keyboard: [...chunk([250, 500, 1000, 1500, 2000, 3000].filter((n) => n <= p.cash).map((n) => ({ text: `$${n.toLocaleString('es-MX')}`, callback_data: `c:${inst.symbol}:${n}` })), 3), back] }
+  }
+  const v = /^v:([\w-]+)(?::(\d+))?$/.exec(text)
+  if (v) {
+    const pos = p.positions.find((x) => x.id === v[1])
+    if (!pos) return { text: 'Esa compra ya no está en la cartera.', keyboard: menu(state.paused) }
+    if (v[2]) return done({ id, side: 'venta', positionId: pos.id, fraction: Math.min(100, Math.max(1, +v[2])) / 100 })
+    return { text: `<b>${esc(pos.name)}</b> vale ${money(pos.valueMXN)} (${pct(pos.valueMXN / pos.costMXN - 1)}). Al tocar, la venta se hace.`, keyboard: [[25, 50, 100].map((n) => ({ text: n === 100 ? 'Vender todo' : `Vender ${n}%`, callback_data: `v:${pos.id}:${n}` })), back] }
+  }
+  const w = /^comprar\s+(.+?)\s+\$?([\d,]+(?:\.\d+)?)(?:\s*(?:pesos|mxn))?$/.exec(cmd)
+  if (w) {
+    const inst = findByName(w[1])
+    if (!inst) return { text: `No encontré «${esc(w[1])}» en mi lista. Para otras monedas, usa "Revisar una moneda" en la página.`, keyboard: menu(state.paused) }
+    return done({ id, side: 'compra', symbol: inst.symbol, amountMXN: +w[2].replace(/,/g, '') })
+  }
+  return { text: cmd.startsWith('comprar') ? 'Escríbelo así: <code>comprar bitcoin 500</code>' : 'Toca 💸 Vender y elige cuál.', keyboard: menu(state.paused) }
+}
+
 /** Responde un botón o mensaje. Puede cambiar `state.paused`. */
-export async function answer(input: string, state: BotState, snap: Snapshot, find = search): Promise<Reply> {
+export async function answer(input: string, state: BotState, snap: Snapshot, find = search, act?: Actions, id = ''): Promise<Reply> {
+  const order = await trading(input, id, state, act)
+  if (order) return order
   const cmd = input.trim().replace(/^\//, '').replace(/@\w+$/, '').toLowerCase()
   const r = (text: string): Reply => ({ text, keyboard: menu(state.paused) })
   switch (cmd) {
@@ -148,7 +216,7 @@ export class Telegram {
   }
 
   /** Contesta un mensaje o botón. Solo al chat configurado; a los demás los ignora. */
-  async handle(u: any, state: BotState, snapshot: Snapshot): Promise<void> {
+  async handle(u: any, state: BotState, snapshot: Snapshot, act?: Actions): Promise<void> {
     const chat = (u.message ?? u.callback_query?.message)?.chat
     const input: string | undefined = u.callback_query?.data ?? u.message?.text
     if (!chat || !input) return
@@ -159,7 +227,7 @@ export class Telegram {
     }
     if (String(chat.id) !== String(this.chatId)) return
     if (u.callback_query) await this.api('answerCallbackQuery', { callback_query_id: u.callback_query.id }).catch(() => {})
-    await this.post(chat.id, await answer(input, state, snapshot))
+    await this.post(chat.id, await answer(input, state, snapshot, search, act, `tg-${u.update_id}`))
   }
 
   /** Para cuando corre en una computadora, sin dirección pública que reciba los mensajes. */
@@ -182,6 +250,7 @@ export class Telegram {
   setCommands() {
     return this.api('setMyCommands', { commands: [
       { command: 'menu', description: 'Ver el menú' }, { command: 'cartera', description: 'Mi cartera' }, { command: 'ganancias', description: 'Resultados' },
+      { command: 'comprar', description: 'Comprar' }, { command: 'vender', description: 'Vender' },
       { command: 'movimientos', description: 'Últimos movimientos' }, { command: 'mercados', description: 'Mercados abiertos' },
     ] })
   }

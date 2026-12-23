@@ -2,7 +2,7 @@ import { BorderBeam } from 'border-beam'
 import { Check, Search, X } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { ThinkingOrb } from 'thinking-orbs'
-import type { Snapshot, WatchItem } from '../../shared/types.ts'
+import type { Instrument, Snapshot, WatchItem } from '../../shared/types.ts'
 import { MIN_AGE_DAYS, MIN_LIQUIDITY, passesFilters, search, type DexPair } from '../../bot/sources/dex.ts'
 import { Sparkline } from '@/components/charts/sparkline'
 import { SegmentedControl } from '@/components/ui/segmented-control'
@@ -17,7 +17,7 @@ type Filter = 'todo' | 'stocks' | 'crypto' | 'memecoins'
 const best = (w: WatchItem) => [...w.signals].sort((a, b) => ratio(b) - ratio(a))[0]
 const ratio = (s: WatchItem['signals'][number]) => (s.enter ? 2 : 0) + s.checks.filter((c) => c.ok).length / Math.max(1, s.checks.length)
 
-export function Opportunities({ snap, held, live, now, dark }: { snap: Snapshot; held: Set<string>; live: Record<string, number>; now: number; dark: boolean }) {
+export function Opportunities({ onBuy, snap, held, live, now, dark }: { onBuy: (i: Instrument) => void; snap: Snapshot; held: Set<string>; live: Record<string, number>; now: number; dark: boolean }) {
   const [filter, setFilter] = useState<Filter>('todo')
   const [all, setAll] = useState(false)
   const list = snap.watch.filter((w) => w.signals.length && !held.has(w.symbol) && (filter === 'todo' || bucketOfMarket(w.market) === filter))
@@ -63,6 +63,7 @@ export function Opportunities({ snap, held, live, now, dark }: { snap: Snapshot;
                       ))}
                     </div>
                     {w.spark.length > 5 && <div><p className="mb-1 text-xs text-muted-foreground">Últimos {w.spark.length} días</p><Sparkline data={w.spark} label={`Precio de ${w.name}`} height={64} showDelta={false} variant="area" color="var(--primary)" formatValue={(v) => price(v, w.currency)} /></div>}
+                    <button type="button" onClick={() => onBuy(w)} className="press h-11 rounded-xl bg-muted text-sm font-semibold text-primary sm:col-span-2">Comprar {w.name}</button>
                   </div>
                 </Accordion>
               </li>
@@ -73,7 +74,7 @@ export function Opportunities({ snap, held, live, now, dark }: { snap: Snapshot;
       </section>
 
       <div className="min-w-0 space-y-4 sm:space-y-5">
-        <CoinCheck dark={dark} />
+        <CoinCheck dark={dark} onBuy={onBuy} />
         <section className="panel p-5 sm:p-6" aria-labelledby="noticias">
           <h2 id="noticias" className="text-base font-semibold">Noticias de lo que vigila</h2>
           <p className="mt-1 text-sm text-muted-foreground">Una noticia nunca provoca una compra. Las de fraude o robo la frenan 24 horas.</p>
@@ -101,7 +102,7 @@ function Pips({ checks }: { checks: { ok: boolean }[] }) {
   )
 }
 
-function CoinCheck({ dark }: { dark: boolean }) {
+function CoinCheck({ dark, onBuy }: { dark: boolean; onBuy: (i: Instrument) => void }) {
   const [q, setQ] = useState('')
   const [busy, setBusy] = useState(false)
   const [res, setRes] = useState<{ q: string; d: DexPair | null } | { error: string } | null>(null)
@@ -144,6 +145,7 @@ function CoinCheck({ dark }: { dark: boolean }) {
               {checks.map(([ok, label, detail]) => <li key={label} className="flex items-start gap-2">{ok ? <Check aria-label="Bien" className="mt-0.5 size-4 shrink-0 text-up" /> : <X aria-label="Mal" className="mt-0.5 size-4 shrink-0 text-down" />}<span className="flex-1">{label}</span><span className="text-muted-foreground tabular-nums">{detail}</span></li>)}
             </ul>
             <p className="mt-4 rounded-xl bg-muted p-3 text-sm">{passesFilters(d) && d.change24h <= 0.6 ? 'Pasa los filtros básicos. Eso no significa que vaya a subir.' : 'No pasa los filtros: el bot no la compraría.'} Puede haber copias con el mismo nombre; esta es la que más gente compra y vende hoy. Compara la dirección.</p>
+            <button type="button" onClick={() => onBuy({ symbol: `${d.symbol}@${d.chain}:${d.pair}`, name: d.symbol, market: 'dex', currency: 'USD' })} className="press mt-3 h-11 w-full rounded-xl bg-muted text-sm font-semibold text-primary">Comprar {d.symbol} de todos modos</button>
           </div>
         )}
       </div>

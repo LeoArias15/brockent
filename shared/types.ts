@@ -1,6 +1,6 @@
 export type Market = 'MX' | 'US' | 'UK' | 'AE' | 'crypto' | 'memecoins' | 'dex' | 'fx'
 export type Bucket = 'stocks' | 'crypto' | 'memecoins'
-export type StrategyId = 'impulso_mensual' | 'tendencia' | 'ruptura_volumen' | 'salto_memecoin'
+export type StrategyId = 'impulso_mensual' | 'tendencia' | 'ruptura_volumen' | 'salto_memecoin' | 'manual'
 
 /** Vela. `t` es la apertura en ms; `v` es volumen en moneda de cotización cuando la fuente lo da. */
 export interface Bar { t: number; o: number; h: number; l: number; c: number; v: number }
@@ -57,6 +57,21 @@ export interface Trade {
   pnlPct?: number
   heldMs?: number
   reason: string
+  /** Venta pedida por Fabian de algo que compró el bot. Sus compras llevan strategy 'manual'. */
+  manual?: boolean
+  /** Orden de la que salió, para no repetirla. */
+  orderId?: string
+}
+
+export type OrderRequest =
+  | { id: string; side: 'compra'; symbol: string; amountMXN: number }
+  | { id: string; side: 'venta'; positionId: string; fraction: number }
+  | { id: string; side: 'cancelar'; orderId: string }
+
+/** Orden manual que espera a que abra su bolsa. */
+export interface PendingOrder {
+  id: string; side: 'compra' | 'venta'; symbol: string; name: string; market: Market; createdAt: number
+  amountMXN?: number; positionId?: string; fraction?: number
 }
 
 export interface Portfolio {
@@ -113,6 +128,7 @@ export interface BotState {
   paused: boolean
   /** Último día (CDMX) en que se envió el resumen por Telegram. */
   lastSummary: string
+  pending?: PendingOrder[]
 }
 
 export interface Snapshot {

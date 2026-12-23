@@ -15,7 +15,7 @@ export const spec = raw as unknown as {
 }
 
 /** Costo supuesto para monedas fuera de Binance: comisión del intercambio más margen; el impacto se suma aparte. */
-export const costs: Record<string, Cost> = { ...spec.costs, dex: { pct: 0.01, slippage: 0.01 } }
+export const costs: Record<string, Cost> = { ...spec.costs, dex: { pct: 0.01, slippage: 0.01 }, fx: spec.costs.crypto }
 
 /** GBp se convierte a GBP al descargar los precios. */
 const currencyOf: Record<string, string> = { MX: 'MXN', US: 'USD', UK: 'GBP', AE: 'AED' }

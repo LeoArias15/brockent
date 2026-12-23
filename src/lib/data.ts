@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { BotState, Portfolio, Snapshot } from '../../shared/types.ts'
 
-const CLOUD = 'https://faktzcdnaqlymfouleef.supabase.co/functions/v1/bot'
+export const CLOUD = 'https://faktzcdnaqlymfouleef.supabase.co/functions/v1/bot'
 /** `npm start` sirve la página y los datos en esta misma computadora. */
 const URL_DATA = import.meta.env.VITE_DATA_URL ?? (location.port === '4780' ? '/api' : CLOUD)
 const KEY = 'brockent:datos'
@@ -14,25 +14,30 @@ const cached = (): BotData | null => { try { return JSON.parse(localStorage.getI
 export function useBot() {
   const [data, setData] = useState<BotData | null>(cached)
   const [failed, setFailed] = useState(false)
+  /** Cambia con cada dato nuevo, para descartar respuestas viejas que lleguen tarde. */
+  const version = useRef(0)
+  const save = useCallback((next: BotData) => {
+    version.current++; setData(next); setFailed(false)
+    try { localStorage.setItem(KEY, JSON.stringify(next)) } catch { /* sin espacio: no es grave */ }
+  }, [])
   useEffect(() => {
     let alive = true
     const load = async () => {
       if (document.hidden) return
+      const v = version.current
       try {
-        const res = await fetch(URL_DATA, { signal: AbortSignal.timeout(15_000) })
+        const res = await fetch(URL_DATA, { cache: 'no-store', signal: AbortSignal.timeout(15_000) })
         if (!res.ok) throw new Error(String(res.status))
         const next: BotData = await res.json()
-        if (!alive) return
-        setData(next); setFailed(false)
-        try { localStorage.setItem(KEY, JSON.stringify(next)) } catch { /* sin espacio: no es grave */ }
+        if (alive && v === version.current) save(next)
       } catch { if (alive) setFailed(true) }
     }
     void load()
     const id = setInterval(load, 45_000)
     document.addEventListener('visibilitychange', load)
     return () => { alive = false; clearInterval(id); document.removeEventListener('visibilitychange', load) }
-  }, [])
-  return { data, failed }
+  }, [save])
+  return { data, failed, save }
 }
 
 export function useNow(ms = 20_000) {
